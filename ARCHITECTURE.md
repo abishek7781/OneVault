@@ -14,6 +14,11 @@
   one place.
 - `lib/models/` — plain Dart models/logic used outside the DB layer where
   Drift's generated row classes aren't a good fit (e.g. `expiry_status.dart`).
+- `lib/theme/` — visual design system: `app_theme.dart` (seed color, status
+  color, the fixed glassmorphism gradient), `app_background.dart` /
+  `glass_card.dart` / `glass_input.dart` (the glassmorphic building blocks),
+  `tap_depth.dart` (press-down depth feedback), `status_colors.dart`
+  (`ExpiryStatus` → color). See [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 - `lib/services/` — platform-facing services: `notification_service.dart`
   (local reminders) and `app_lock_service.dart` (PIN/biometric gate) are
   called from the feature/UI layer, never from repositories. The one

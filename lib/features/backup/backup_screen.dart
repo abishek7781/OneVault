@@ -6,6 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../providers/backup_providers.dart';
 import '../../services/backup_service.dart';
+import '../../theme/app_background.dart';
+import '../../theme/glass_card.dart';
+import '../../theme/tap_depth.dart';
 
 class BackupScreen extends ConsumerStatefulWidget {
   const BackupScreen({super.key});
@@ -76,37 +79,81 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Backup')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          const Text(
-            'Backups are protected by a passphrase you choose. Everything '
-            'sensitive stays encrypted — the passphrase never leaves this '
-            'device and isn\'t stored anywhere.',
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(
+        title: const Text('Backup'),
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
+        elevation: 0,
+      ),
+      body: AppBackground(
+        child: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              GlassCard(
+                child: Text(
+                  'Backups are protected by a passphrase you choose. Everything '
+                  'sensitive stays encrypted — the passphrase never leaves this '
+                  'device and isn\'t stored anywhere.',
+                  style: TextStyle(color: Colors.white.withValues(alpha: 0.9)),
+                ),
+              ),
+              const SizedBox(height: 16),
+              TapDepth(
+                onTap: _busy ? null : _createBackup,
+                child: GlassCard(
+                  child: Row(
+                    children: [
+                      const Icon(Icons.upload_outlined, color: Colors.white),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('Create backup', style: TextStyle(color: Colors.white)),
+                            Text(
+                              'Saves all documents to a local backup file',
+                              style: TextStyle(color: Colors.white.withValues(alpha: 0.75)),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TapDepth(
+                onTap: _busy ? null : _restoreBackup,
+                child: GlassCard(
+                  child: Row(
+                    children: [
+                      const Icon(Icons.download_outlined, color: Colors.white),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('Restore backup', style: TextStyle(color: Colors.white)),
+                            Text(
+                              'Import documents from a backup file',
+                              style: TextStyle(color: Colors.white.withValues(alpha: 0.75)),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (_busy) ...[
+                const SizedBox(height: 24),
+                const Center(child: CircularProgressIndicator(color: Colors.white)),
+              ],
+            ],
           ),
-          const SizedBox(height: 24),
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.upload_outlined),
-              title: const Text('Create backup'),
-              subtitle: const Text('Saves all documents to a local backup file'),
-              onTap: _busy ? null : _createBackup,
-            ),
-          ),
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.download_outlined),
-              title: const Text('Restore backup'),
-              subtitle: const Text('Import documents from a backup file'),
-              onTap: _busy ? null : _restoreBackup,
-            ),
-          ),
-          if (_busy) ...[
-            const SizedBox(height: 24),
-            const Center(child: CircularProgressIndicator()),
-          ],
-        ],
+        ),
       ),
     );
   }

@@ -204,3 +204,41 @@ than silently handled.
 
 Date:
 2026-09-16
+
+---
+
+Decision:
+"3D elements" (user request) were built as depth-style visual effects
+(layered shadows, press-down scale on tap) rather than a real 3D rendering
+package.
+
+Reason:
+Confirmed with the user before building. A real 3D engine (e.g. a glTF
+model viewer) would add a new native dependency right after a long stretch
+of fixing native build/signing issues across macOS/iOS, with no 3D assets
+available to render anyway. Pure-Flutter transforms/shadows achieve the
+"depth" request with zero added build risk. See DESIGN_SYSTEM.md for the
+concrete implementation (`TapDepth`, `GlassCard`'s shadow).
+
+Date:
+2026-09-17
+
+---
+
+Decision:
+Glassmorphic screens use a fixed gradient/tint (not derived from
+`ColorScheme`) rather than adapting to system light/dark mode.
+
+Reason:
+Material 3 inverts which tones count as "light" between light and dark
+theme (e.g. `colorScheme.primary` is a *light* tone in dark mode), so a
+theme-derived gradient would make the white text used throughout the
+glass cards unreadable in some light/dark × scroll-position combination —
+this was caught as a real bug before ever running the app (traced through
+the tonal-palette behavior, not observed at runtime). Fixed colors sidestep
+it entirely at the cost of the glassmorphic screens not repainting for
+system dark mode. Ordinary Material controls (buttons, dialogs, system
+pickers) still fully respect `ThemeMode.system`.
+
+Date:
+2026-09-17

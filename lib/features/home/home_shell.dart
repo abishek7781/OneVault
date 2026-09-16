@@ -1,29 +1,26 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../providers/home_tab_provider.dart';
 import '../backup/backup_screen.dart';
 import '../dashboard/dashboard_screen.dart';
 import '../documents/document_list_screen.dart';
 
 /// Top-level tab shell: Dashboard, full Documents list, and Backup.
-class HomeShell extends StatefulWidget {
+class HomeShell extends ConsumerWidget {
   const HomeShell({super.key});
-
-  @override
-  State<HomeShell> createState() => _HomeShellState();
-}
-
-class _HomeShellState extends State<HomeShell> {
-  int _index = 0;
 
   static const _screens = [DashboardScreen(), DocumentListScreen(), BackupScreen()];
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final index = ref.watch(homeTabIndexProvider);
+
     return Scaffold(
-      body: IndexedStack(index: _index, children: _screens),
+      body: IndexedStack(index: index, children: _screens),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (index) => setState(() => _index = index),
+        selectedIndex: index,
+        onDestinationSelected: (value) => ref.read(homeTabIndexProvider.notifier).state = value,
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.dashboard_outlined),

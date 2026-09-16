@@ -25,3 +25,16 @@
 
 ### Notes
 - All ten planned phases now implemented; see PROJECT_PLAN.md for the full status and what's still needed before a real release.
+
+## 2026-09-17
+
+### Added
+- Glassmorphism visual redesign: fixed dark gradient backdrop (`AppBackground`) + frosted `GlassCard`, applied to Dashboard, Documents list, document form, Backup, and the PIN lock screen
+- Dashboard: time-based greeting card ("Good morning/afternoon/evening") with a status summary, quick actions (Add document, Back up)
+- `TapDepth`: press-down scale on tappable glass cards for tactile "depth" feedback (see DECISIONS.md for why this isn't a 3D rendering package)
+- PIN lock screen redesigned into a centered glass card with spaced/dotted PIN fields
+- `homeTabIndexProvider`: lifted `HomeShell`'s tab index into Riverpod so other screens (e.g. dashboard quick actions) can switch tabs
+
+### Fixed
+- Caught and fixed a contrast bug before it shipped: a theme-derived gradient/tint would have made white glass-card text unreadable in some light/dark-mode × screen-position combinations (Material 3 inverts which tones are "light" between themes) — switched to fixed, non-adaptive colors for the glassmorphic layer
+- Fixed a `ListTile`-inside-`GlassCard` Flutter warning (ink splashes hidden behind an intermediate decorated box) by correcting the Material/decoration nesting order in `GlassCard`

@@ -18,7 +18,7 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('Veyra'), findsOneWidget);
+    expect(find.text('Documents'), findsOneWidget);
     expect(find.text('No documents yet'), findsOneWidget);
     expect(find.byIcon(Icons.add), findsOneWidget);
   });
