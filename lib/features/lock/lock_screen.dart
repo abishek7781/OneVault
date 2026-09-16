@@ -7,6 +7,7 @@ import '../../theme/app_background.dart';
 import '../../theme/glass_card.dart';
 import '../../theme/glass_input.dart';
 import '../../theme/glass_theme.dart';
+import '../../theme/icon_badge.dart';
 
 /// Gates the app behind a PIN (first launch: set one up, along with a
 /// display name), with biometric unlock offered as a shortcut where the
@@ -19,12 +20,16 @@ class LockScreen extends ConsumerStatefulWidget {
 }
 
 class _LockScreenState extends ConsumerState<LockScreen> {
+  static const _accentColor = Color(0xFF818CF8);
+
   final _nameController = TextEditingController();
   final _pinController = TextEditingController();
   final _confirmController = TextEditingController();
+  final _pinFocusNode = FocusNode();
 
   bool? _hasPin;
   bool _biometricsAvailable = false;
+  bool _authenticating = false;
   String? _error;
   bool _busy = false;
 
@@ -43,12 +48,32 @@ class _LockScreenState extends ConsumerState<LockScreen> {
       _hasPin = hasPin;
       _biometricsAvailable = biometricsAvailable;
     });
-    if (hasPin && biometricsAvailable) _tryBiometricUnlock();
+    if (hasPin && biometricsAvailable) {
+      await _tryBiometricUnlock();
+    }
   }
 
   Future<void> _tryBiometricUnlock() async {
+    setState(() => _authenticating = true);
     final ok = await ref.read(appLockServiceProvider).authenticateWithBiometrics();
-    if (ok) _unlock();
+    if (!mounted) return;
+    if (ok) {
+      _unlock();
+      return;
+    }
+    setState(() => _authenticating = false);
+    // A dismissed biometric prompt can leave Flutter's text-input
+    // connection stale on iOS, so the PIN field silently stops accepting
+    // taps/typing until focus is explicitly re-requested.
+    _focusPinField();
+  }
+
+  void _focusPinField() {
+    if (!mounted) return;
+    _pinFocusNode.unfocus();
+    Future.delayed(const Duration(milliseconds: 100), () {
+      if (mounted) _pinFocusNode.requestFocus();
+    });
   }
 
   void _unlock() {
@@ -107,6 +132,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
     _nameController.dispose();
     _pinController.dispose();
     _confirmController.dispose();
+    _pinFocusNode.dispose();
     super.dispose();
   }
 
@@ -137,12 +163,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Container(
-                        width: 64,
-                        height: 64,
-                        decoration: BoxDecoration(shape: BoxShape.circle, color: colors.cardFill),
-                        child: Icon(Icons.lock_outline, size: 32, color: colors.text),
-                      ),
+                      IconBadge(icon: Icons.shield_outlined, color: _accentColor, size: 64),
                       const SizedBox(height: 20),
                       Text(
                         isSetup ? 'Welcome to Veyra' : 'Enter your PIN',
@@ -168,9 +189,29 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                           decoration: glassInputDecoration('Your name', colors),
                         ),
                       ],
+                      if (_authenticating) ...[
+                        const SizedBox(height: 20),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: _accentColor,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Text('Authenticating…', style: TextStyle(color: colors.textMuted)),
+                          ],
+                        ),
+                      ],
                       const SizedBox(height: 20),
                       TextField(
                         controller: _pinController,
+                        focusNode: _pinFocusNode,
+                        autofocus: !_biometricsAvailable,
                         obscureText: true,
                         obscuringCharacter: '●',
                         keyboardType: TextInputType.number,
@@ -201,6 +242,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                         child: FilledButton(
                           onPressed: _busy ? null : (isSetup ? _submitSetup : _submitUnlock),
                           style: FilledButton.styleFrom(
+                            backgroundColor: _accentColor,
                             padding: const EdgeInsets.symmetric(vertical: 14),
                           ),
                           child: Text(isSetup ? 'Get started' : 'Unlock'),
@@ -210,8 +252,11 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                         const SizedBox(height: 12),
                         TextButton.icon(
                           onPressed: _tryBiometricUnlock,
-                          icon: Icon(Icons.fingerprint, color: colors.text),
-                          label: Text('Use biometrics', style: TextStyle(color: colors.text)),
+                          icon: const Icon(Icons.fingerprint, color: _accentColor),
+                          label: const Text(
+                            'Use biometrics',
+                            style: TextStyle(color: _accentColor),
+                          ),
                         ),
                       ],
                     ],

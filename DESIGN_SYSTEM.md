@@ -26,8 +26,9 @@ semi-transparent cards.
 - `theme/glass_theme.dart` (`GlassColors`, `glassColorsProvider`) — the
   single source of truth for glass screen colors: text, muted text,
   gradient, card fill/border, shadow. Two fixed sets, `GlassColors.dark`
-  (deep navy→blue, white text) and `GlassColors.light` (pastel blue, dark
-  navy text). `glassColorsProvider` picks one from `isDarkModeProvider`
+  (near-black gradient, `#000000`→`#0A0D14`→`#13171F`, white text — genuinely
+  dark, not the medium navy-blue the first pass used) and `GlassColors.light`
+  (pastel blue, dark navy text). `glassColorsProvider` picks one from `isDarkModeProvider`
   (the user's explicit Settings → Dark mode toggle) — **not** from system
   theme. Material 3 swaps which tone counts as light vs. dark between
   light/dark mode (`colorScheme.primary` is a *light* tone in dark mode),
@@ -46,7 +47,10 @@ semi-transparent cards.
   a transparent `Material` positioned as the innermost layer so
   `ListTile`/ink-splash descendants have a Material to paint on without a
   colored box in between hiding them (Flutter warns about exactly this if
-  you get the nesting order wrong).
+  you get the nesting order wrong). Optional `glowColor` swaps the neutral
+  border/shadow for a colored one (used on dashboard stat cards, the
+  greeting card, "Add document") for visual variety against the darker
+  backdrop — not used on the lock screen's card, see DECISIONS.md.
 - `theme/glass_input.dart` — shared `TextField`/`TextFormField` styling
   (`glassInputDecoration(label, colors)`, `glassInputTextStyle(colors)`)
   for use inside a `GlassCard`; both take the current `GlassColors` so they

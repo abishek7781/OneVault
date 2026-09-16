@@ -65,3 +65,12 @@
 - Settings screen grouped into labeled sections (Appearance / Data & Security / Help)
 - New `UserGuideScreen`, linked from Settings — static in-app help covering Dashboard, Documents, viewing/editing, attachments, reminders, security, backup, and appearance
 - Dashboard `AppBar` no longer shows a "Veyra" title — the greeting card already serves that role
+
+### Fixed (Dark mode, colorfulness, PIN entry)
+- Dark mode gradient is now genuinely near-black instead of medium navy-blue
+- `GlassCard` gained an optional `glowColor` (colored border/shadow) — used on dashboard stat cards, the greeting card, and "Add document" for visual variety against the darker backdrop
+- Lock screen: colorful indigo shield icon badge, accent-colored button and biometric link, "Authenticating…" indicator while a biometric prompt is up
+- Fixed a real bug: unable to type into the PIN field after a biometric (Face ID/Touch ID) prompt was dismissed — a known iOS/Flutter text-input-connection interaction. The PIN field's focus is now explicitly re-requested after a failed/cancelled biometric attempt
+
+### Notes
+- Confirmed the earlier "could not open the file" report was a missing-file case (not a code bug) — most likely lost during this project's own debug→release reinstall testing cycles; the improved diagnostic message worked as intended

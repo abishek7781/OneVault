@@ -290,9 +290,10 @@ class _GreetingCard extends ConsumerWidget {
     final greeting = name == null || name.trim().isEmpty ? _greeting : '$_greeting, ${name.trim()}';
 
     return GlassCard(
+      glowColor: Colors.amber,
       child: Row(
         children: [
-          IconBadge(icon: Icons.wb_sunny_outlined, color: colors.text, size: 48),
+          IconBadge(icon: Icons.wb_sunny_outlined, color: Colors.amber, size: 48),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
@@ -328,12 +329,16 @@ class _QuickActions extends ConsumerWidget {
       ),
       child: GlassCard(
         padding: const EdgeInsets.symmetric(vertical: 14),
+        glowColor: const Color(0xFF2DD4BF),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.add_circle_outline, color: colors.text),
+            const Icon(Icons.add_circle_outline, color: Color(0xFF2DD4BF)),
             const SizedBox(width: 8),
-            Text('Add document', style: TextStyle(color: colors.text)),
+            Text(
+              'Add document',
+              style: TextStyle(color: colors.text, fontWeight: FontWeight.w600),
+            ),
           ],
         ),
       ),
@@ -359,6 +364,7 @@ class _StatCard extends ConsumerWidget {
     final colors = ref.watch(glassColorsProvider);
     return GlassCard(
       padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 4),
+      glowColor: color,
       child: Column(
         children: [
           IconBadge(icon: icon, color: color, size: 32),

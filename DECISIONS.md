@@ -385,3 +385,56 @@ spreads to document tiles, stat cards, and settings rows.
 
 Date:
 2026-09-17
+
+---
+
+Decision:
+Dark mode's glass gradient is now genuinely near-black
+(`#000000`→`#0A0D14`→`#13171F`), not the medium navy-blue the first
+glassmorphism pass used. `GlassCard` gained an optional `glowColor` (colored
+border/shadow instead of neutral) used on dashboard stat cards, the
+greeting card, and the "Add document" action for visual variety against
+that darker backdrop — but deliberately *not* on the lock screen's main
+card.
+
+Reason:
+Two separate user reports: dark mode "should be completely dark" (the
+previous navy gradient didn't read as dark mode at all), and the UI
+"seems simple" (the previous version was fully monochrome-blue glass
+everywhere, no color variety). `glowColor` addresses the second directly.
+It was reverted specifically on the lock screen's card after it was
+bisected as the cause of `lock_screen_test.dart` widget-test failures — a
+`GlassCard` with `glowColor` set (`blurRadius: 28` vs `24`, wider border)
+combined with `BackdropFilter`'s blur appears to shift Flutter's
+test-environment hit-test/layer bounds enough to push content below the
+800×600 test viewport in that specific screen's layout, even though the
+declared widget sizes are unchanged. Root cause not fully chased down
+(pure-Dart layout tracing would cost more than the payoff); the lock
+screen still gets color from its icon badge, button, and biometric link,
+just not the card glow, which sidesteps the issue entirely.
+
+Date:
+2026-09-17
+
+---
+
+Decision:
+Biometric auto-prompt on the lock screen no longer force-refocuses the PIN
+field on every load — only after a biometric attempt actually fails/is
+cancelled, and via a plain `autofocus` otherwise.
+
+Reason:
+A user reported being unable to type into the PIN field at all, which
+matches a known iOS/Flutter interaction: a dismissed `LocalAuthentication`
+(Face ID/Touch ID) prompt can leave the app's text-input connection stale,
+so a `TextField` stops accepting taps/keyboard input until focus is
+explicitly re-requested. The fix — a `FocusNode` that's force-unfocused
+then re-focused after a failed biometric attempt — is scoped to exactly
+that case; applying the same `Future.delayed`-based refocus unconditionally
+(including to PIN setup, which never triggers biometric) turned out to
+race with `flutter_test`'s `pumpAndSettle` and caused unrelated test
+failures, which is why it's now gated behind the biometric-failure path
+specifically, with plain synchronous `autofocus` covering every other case.
+
+Date:
+2026-09-17

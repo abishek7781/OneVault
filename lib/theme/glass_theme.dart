@@ -24,17 +24,19 @@ class GlassColors {
   final Color cardBorder;
   final Color shadow;
 
+  // Genuinely dark — near-black with just enough gradient to keep depth,
+  // not the medium navy-blue the first pass used (explicitly requested).
   static const dark = GlassColors(
     text: Colors.white,
     textMuted: Color(0xCCFFFFFF),
     gradient: LinearGradient(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
-      colors: [Color(0xFF14233A), Color(0xFF2A4B7C), Color(0xFF3D6B9E)],
+      colors: [Color(0xFF000000), Color(0xFF0A0D14), Color(0xFF13171F)],
     ),
-    cardFill: Color(0x24FFFFFF),
-    cardBorder: Color(0x47FFFFFF),
-    shadow: Color(0x40000000),
+    cardFill: Color(0x1FFFFFFF),
+    cardBorder: Color(0x3DFFFFFF),
+    shadow: Color(0x66000000),
   );
 
   static const light = GlassColors(
