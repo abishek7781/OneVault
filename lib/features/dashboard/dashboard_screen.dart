@@ -303,11 +303,7 @@ class _VaultHero extends StatelessWidget {
               ],
             ),
           ),
-          Icon(
-            Icons.shield_outlined,
-            color: colors.onPrimary.withValues(alpha: 0.9),
-            size: 40,
-          ),
+          Image.asset('assets/icon/app_icon.png', width: 48, height: 48),
         ],
       ),
     );
@@ -335,9 +331,7 @@ class _QuickActions extends StatelessWidget {
         Expanded(
           flex: 2,
           child: OutlinedButton.icon(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const DocumentFormScreen()),
-            ),
+            onPressed: () => _showComingSoon(context),
             icon: const Icon(Icons.document_scanner_outlined),
             label: const Text('Scan'),
           ),
@@ -345,6 +339,20 @@ class _QuickActions extends StatelessWidget {
       ],
     );
   }
+}
+
+void _showComingSoon(BuildContext context) {
+  showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      icon: const Icon(Icons.document_scanner_outlined),
+      title: const Text('Coming soon'),
+      content: const Text('Document scanning isn\'t available yet — check back in a future update.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('OK')),
+      ],
+    ),
+  );
 }
 
 class _StatCard extends StatelessWidget {

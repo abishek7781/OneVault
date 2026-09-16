@@ -93,7 +93,7 @@ class BackupService {
     await backupsDir.create(recursive: true);
 
     final timestamp = DateTime.now().toIso8601String().replaceAll(RegExp('[:.]'), '-');
-    final file = File(p.join(backupsDir.path, 'veyra_backup_$timestamp.json'));
+    final file = File(p.join(backupsDir.path, 'onevault_backup_$timestamp.json'));
     await file.writeAsString(json);
     return file.path;
   }
@@ -108,7 +108,7 @@ class BackupService {
     try {
       payload = jsonDecode(json) as Map<String, dynamic>;
     } on FormatException {
-      throw BackupException('This file is not a valid Veyra backup.');
+      throw BackupException('This file is not a valid OneVault backup.');
     }
 
     final formatVersion = payload['formatVersion'];

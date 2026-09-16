@@ -199,7 +199,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
               const SizedBox(height: 24),
               Center(
-                child: Text('Veyra · Version 1.0.0', style: TextStyle(color: colors.textMuted)),
+                child: Text('OneVault · Version 1.0.0', style: TextStyle(color: colors.textMuted)),
               ),
             ],
           ),

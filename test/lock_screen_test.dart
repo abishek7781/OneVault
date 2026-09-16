@@ -42,7 +42,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Welcome to Veyra'), findsOneWidget);
+    expect(find.text('Welcome to OneVault'), findsOneWidget);
 
     await tester.enterText(find.widgetWithText(TextField, 'Your name'), 'Abishek');
     await tester.tap(find.text('Continue'));

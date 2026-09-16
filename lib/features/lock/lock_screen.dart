@@ -6,7 +6,6 @@ import '../../providers/settings_providers.dart';
 import '../../theme/app_background.dart';
 import '../../theme/glass_input.dart';
 import '../../theme/glass_theme.dart';
-import '../../theme/icon_badge.dart';
 import '../../theme/tap_depth.dart';
 
 enum _SetupStage { name, pin, confirmPin }
@@ -164,7 +163,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   String _headline(bool isSetup) {
     if (!isSetup) return 'Enter your PIN';
     return switch (_setupStage) {
-      _SetupStage.name => 'Welcome to Veyra',
+      _SetupStage.name => 'Welcome to OneVault',
       _SetupStage.pin => 'Create a PIN',
       _SetupStage.confirmPin => 'Confirm your PIN',
     };
@@ -202,7 +201,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    IconBadge(icon: Icons.shield_outlined, color: _accentColor, size: 64),
+                    Image.asset('assets/icon/app_icon.png', width: 72, height: 72),
                     const SizedBox(height: 20),
                     Text(
                       _headline(isSetup),

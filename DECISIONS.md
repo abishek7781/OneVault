@@ -535,3 +535,54 @@ animation on screen.
 
 Date:
 2026-09-17
+
+---
+
+Decision:
+Only display-facing strings were renamed from Veyra to OneVault (app
+display names, window titles, in-app copy). Internal identifiers —
+`flutter_secure_storage` keys (`veyra.pin_hash`, `veyra.dark_mode`, etc.),
+the SQLite file name (`veyra.sqlite`), the Dart package name (`veyra`,
+so every file still imports `package:veyra/...`), and every bundle
+identifier / applicationId / APPLICATION_ID — are unchanged.
+
+Reason:
+Storage keys and the DB file name are lookup keys against data already
+written to the developer's own device; renaming them would silently
+orphan the existing PIN hash, encryption key, and settings on next
+launch (the app would think it's a fresh install). The Dart package name
+and bundle identifiers are purely internal/build-system identifiers with
+no user-facing effect, and changing the bundle identifier specifically
+is what caused the costly signing/provisioning saga earlier in this
+project (global uniqueness, re-signing, entitlements) — not worth
+re-triggering for a cosmetic rename. `PRODUCT_NAME`/`CFBundleDisplayName`/
+`android:label`/window-title strings are what a user actually sees, and
+those were changed everywhere.
+
+Date:
+2026-09-17
+
+---
+
+Decision:
+The app icon (`assets/icon/app_icon.png`, a user-supplied logo) is
+generated into every platform's launcher-icon assets via
+`flutter_launcher_icons`, a dev-time-only tool (`dart run
+flutter_launcher_icons`), rather than manually creating each platform's
+icon set (iOS's `Contents.json`/size variants, Android's adaptive
+icon foreground+background, macOS's `.iconset`, Windows' `.ico`).
+
+Reason:
+Hand-generating every required size/format for five platforms is
+tedious and error-prone (a missed size fails App Store/Play Store
+validation). `flutter_launcher_icons` only runs at build/dev time and
+adds no runtime dependency or native code to the shipped app, so it
+carries none of the risk this project has otherwise been cautious about
+with new *runtime* plugins. iOS requires an opaque (no-alpha) icon, so
+`remove_alpha_ios: true` flattens the source's transparent background
+onto white for that platform only; other platforms keep the source
+image's transparency where it's supported (e.g. Android's adaptive
+icon layers).
+
+Date:
+2026-09-17

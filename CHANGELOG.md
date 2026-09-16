@@ -90,3 +90,17 @@
 
 ### Added (Open non-image attachments externally)
 - `AttachmentPreviewScreen`'s "no preview available" fallback (PDFs and other non-image files) now has an "Open externally" button — decrypts to a temp file and opens it in the OS's own viewer via the new `open_filex` dependency, which needs no native plugin on desktop (pure `Process.start`)
+
+## 2026-09-17 (later)
+
+### Rebrand + non-glassmorphic redesign
+- App display name changed from Veyra to OneVault across all five platform targets, plus every user-visible string (lock screen welcome text, biometric prompt reason, Settings footer, User Guide copy, backup error message/file name prefix)
+- New centralized, non-glassmorphic design system (`OneVaultColors` via a `ThemeData` extension, spacing/radius/text-style tokens, a fully themed `ThemeData`) — see DESIGN_SYSTEM.md
+- Theme mode is now a real System/Light/Dark tri-state (Settings → Appearance), following the OS appearance by default and responding live to OS changes while running
+- Dashboard, Documents list, and Add Document screens redesigned off glassmorphism: greeting + vault hero card, restrained stat cards, an "Upcoming Expiry" preview with a "View all" link to the Documents tab, category filter chips + search + sort on Documents, and a sectioned Add Document form (Basic Information / Important Dates / Attachments / Notes) with a checkmark save action in the app bar
+- New app icon (`assets/icon/app_icon.png`) generated for iOS/Android/macOS/Windows via `flutter_launcher_icons` (dev-time only, no runtime footprint); the same image replaces the dashboard hero's and lock screen's placeholder shield icon
+- Dashboard's "Scan" quick action now shows a "Coming soon" dialog instead of opening the Add Document form as a stand-in
+
+### Notes
+- Settings, Backup, Lock screen, User Guide, and the read-only Document view still use the pre-redesign glassmorphic screens, bridged onto the new theme via a derived legacy bool — pending their own redesign passes
+- Bundle identifiers and the Dart package name (`veyra`) are unchanged, to avoid re-triggering the earlier iOS/macOS signing issues; only the display name changed

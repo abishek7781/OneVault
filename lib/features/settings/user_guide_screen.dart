@@ -46,7 +46,7 @@ const _sections = [
     icon: Icons.notifications_outlined,
     title: 'Reminders',
     body: 'Set "remind me" (days before expiry) on any document with an expiry '
-        'date, and Veyra will schedule a local notification for that date — no '
+        'date, and OneVault will schedule a local notification for that date — no '
         'internet connection needed.',
   ),
   _GuideSection(
