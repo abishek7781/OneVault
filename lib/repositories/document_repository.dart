@@ -2,31 +2,40 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../data/database.dart';
+import '../services/crypto_service.dart';
 
 /// Repository for document CRUD. The UI/state layer talks only to this,
 /// never to the Drift database directly (see ARCHITECTURE.md).
+///
+/// `documentNumber` and `notes` are encrypted at rest (see DECISIONS.md for
+/// why those two columns and not the whole table) — this class transparently
+/// encrypts on write and decrypts on read so the rest of the app only ever
+/// sees plaintext.
 class DocumentRepository {
-  DocumentRepository(this._db);
+  DocumentRepository(this._db, {CryptoService? crypto}) : _crypto = crypto ?? CryptoService.instance;
 
   final AppDatabase _db;
+  final CryptoService _crypto;
   static const _uuid = Uuid();
 
   Stream<List<Document>> watchAll() {
     return (_db.select(_db.documents)
           ..orderBy([(t) => OrderingTerm.asc(t.expiryDate)]))
-        .watch();
+        .watch()
+        .asyncMap((rows) => Future.wait(rows.map(_decrypted)));
   }
 
-  Future<Document?> getById(String id) {
-    return (_db.select(_db.documents)..where((t) => t.id.equals(id)))
+  Future<Document?> getById(String id) async {
+    final row = await (_db.select(_db.documents)..where((t) => t.id.equals(id)))
         .getSingleOrNull();
+    return row == null ? null : _decrypted(row);
   }
 
   Future<String> create(DocumentsCompanion draft) async {
     final now = DateTime.now();
     final id = _uuid.v4();
     await _db.into(_db.documents).insert(
-          draft.copyWith(
+          (await _encrypted(draft)).copyWith(
             id: Value(id),
             createdAt: Value(now),
             updatedAt: Value(now),
@@ -37,11 +46,35 @@ class DocumentRepository {
 
   Future<void> update(String id, DocumentsCompanion changes) async {
     await (_db.update(_db.documents)..where((t) => t.id.equals(id))).write(
-      changes.copyWith(updatedAt: Value(DateTime.now())),
+      (await _encrypted(changes)).copyWith(updatedAt: Value(DateTime.now())),
     );
   }
 
   Future<void> delete(String id) async {
     await (_db.delete(_db.documents)..where((t) => t.id.equals(id))).go();
   }
+
+  Future<Document> _decrypted(Document row) async {
+    return row.copyWith(
+      documentNumber: Value(await _decryptNullable(row.documentNumber)),
+      notes: Value(await _decryptNullable(row.notes)),
+    );
+  }
+
+  Future<DocumentsCompanion> _encrypted(DocumentsCompanion companion) async {
+    return companion.copyWith(
+      documentNumber: companion.documentNumber.present
+          ? Value(await _encryptNullable(companion.documentNumber.value))
+          : companion.documentNumber,
+      notes: companion.notes.present
+          ? Value(await _encryptNullable(companion.notes.value))
+          : companion.notes,
+    );
+  }
+
+  Future<String?> _encryptNullable(String? value) =>
+      value == null ? Future.value(null) : _crypto.encryptText(value);
+
+  Future<String?> _decryptNullable(String? value) =>
+      value == null ? Future.value(null) : _crypto.decryptText(value);
 }

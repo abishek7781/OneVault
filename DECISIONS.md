@@ -102,5 +102,64 @@ add, so it's deferred rather than half-built. Tracked here so it isn't
 mistaken for an oversight — revisit if reminders reliably missing after
 a reboot becomes a real complaint.
 
+---
+
+Decision:
+Use app-level AES-256-GCM encryption (via `package:cryptography`, pure
+Dart) for attached files and the `documentNumber`/`notes` DB columns,
+instead of swapping the whole SQLite DB to a SQLCipher-backed one.
+
+Reason:
+Veyra targets five platforms (iOS/Android/macOS/Windows/Linux). SQLCipher
+support in the Flutter ecosystem (e.g. `sqlcipher_flutter_libs`) is
+strongest on mobile/macOS and much less certain on Windows/Linux, and this
+environment can't actually build/run Windows or Linux targets to verify a
+native-library swap works there. A pure-Dart crypto approach has no
+per-platform native build risk at all, so it was the "smallest safe
+change" available (per the security-first rule) rather than a change that
+looks more thorough but might silently break two of the five targets.
+`title`/`category`/`issueDate`/`expiryDate`/`reminderDaysBefore` stay
+plaintext in SQLite — they're needed for `ORDER BY`/filtering in SQL
+without a decrypt-everything-then-sort-in-Dart step, and are lower
+sensitivity than a document/passport number or free-text notes. See
+[SECURITY.md](SECURITY.md) for what this does and doesn't cover.
+
+Date:
+2026-09-16
+
+---
+
+Decision:
+App lock is PIN-first (salted SHA-256 hash in secure storage, never
+plaintext), with biometric unlock via `local_auth` offered only as a
+shortcut when the platform reports support — not a replacement for the PIN.
+
+Reason:
+`local_auth` has solid iOS/Android/macOS support but no official
+Windows/Linux biometric backing, and this project targets all five. A PIN
+works identically everywhere, so it's the baseline; biometrics are pure
+upside where available, never a hard requirement.
+
+Date:
+2026-09-16
+
+---
+
+Decision:
+Widget/unit tests that touch `flutter_secure_storage` or `local_auth`
+install fake platform-interface implementations
+(`test/support/fake_secure_storage.dart`, `test/support/fake_local_auth.dart`)
+rather than hitting the real plugins.
+
+Reason:
+Both plugins' real platform channels aren't backed by anything under
+`flutter test` (no OS keychain/keystore, no biometric hardware). Secure
+storage calls throw `MissingPluginException`s; worse, a real `local_auth`
+call left unmocked was observed to hang indefinitely rather than throw,
+which took `pumpAndSettle` down with it (see the `document_encryption_test`
+and `lock_screen_test` files). Both plugins expose a swappable
+`*Platform.instance` for exactly this purpose, so the fakes are small,
+in-memory, and installed per-test via `setUp`.
+
 Date:
 2026-09-16

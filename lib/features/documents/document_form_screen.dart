@@ -12,6 +12,7 @@ import 'package:uuid/uuid.dart';
 import '../../data/database.dart';
 import '../../providers/database_providers.dart';
 import '../../providers/notification_providers.dart';
+import '../../services/crypto_service.dart';
 import 'document_category_labels.dart';
 
 /// Add/edit form for a single document. Pass [documentId] to edit an
@@ -109,7 +110,7 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
 
     final ext = p.extension(picked);
     final storedPath = p.join(attachmentsDir.path, '${const Uuid().v4()}$ext');
-    await File(picked).copy(storedPath);
+    await CryptoService.instance.encryptFile(File(picked), File(storedPath));
 
     setState(() => _filePath = storedPath);
   }

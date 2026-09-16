@@ -54,6 +54,11 @@ dependencies:
   timezone: ^0.9.4
   flutter_timezone: ^3.0.1
 
+  # Security
+  flutter_secure_storage: ^9.2.2
+  cryptography: ^2.7.0
+  local_auth: ^2.3.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -67,6 +72,8 @@ dev_dependencies:
 
   drift_dev: ^2.20.0
   build_runner: ^2.4.13
+  flutter_secure_storage_platform_interface: ^1.1.2
+  local_auth_platform_interface: ^1.1.0
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

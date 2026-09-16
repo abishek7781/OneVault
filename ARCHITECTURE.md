@@ -14,9 +14,13 @@
   one place.
 - `lib/models/` — plain Dart models/logic used outside the DB layer where
   Drift's generated row classes aren't a good fit (e.g. `expiry_status.dart`).
-- `lib/services/` — platform-facing services with side effects outside the
-  DB (e.g. `notification_service.dart`). Called from the feature/UI layer,
-  not from repositories — repositories stay data-only.
+- `lib/services/` — platform-facing services: `notification_service.dart`
+  (local reminders) and `app_lock_service.dart` (PIN/biometric gate) are
+  called from the feature/UI layer, never from repositories. The one
+  exception is `crypto_service.dart`: encryption is a *persistence* concern
+  (how data is stored, not what it means), so `DocumentRepository` calls it
+  directly to transparently encrypt/decrypt on read/write — the rest of the
+  app only ever sees plaintext. See [SECURITY.md](SECURITY.md).
 
 ## State management
 
@@ -28,9 +32,17 @@ Drift (SQLite) for structured document metadata. Reasoning in
 [DECISIONS.md](DECISIONS.md); schema in [DATABASE.md](DATABASE.md).
 
 Attached files (scans/photos of documents) are stored as files in the app's
-private storage directory (via `path_provider`), with only the file path
-recorded in the database. See [SECURITY.md](SECURITY.md) for the current
-state of at-rest protection for these files.
+private storage directory (via `path_provider`), encrypted at rest, with
+only the file path recorded in the database. See [SECURITY.md](SECURITY.md).
+
+## Security
+
+`CryptoService` (AES-256-GCM, pure Dart) and `AppLockService` (PIN +
+optional biometric) live in `lib/services/`; the encryption key and PIN
+hash are both stored via `flutter_secure_storage`. `main.dart` gates the
+whole app behind `LockScreen` until `isUnlockedProvider` flips true. Full
+rationale and current gaps in [SECURITY.md](SECURITY.md) and
+[DECISIONS.md](DECISIONS.md).
 
 ## Notifications
 

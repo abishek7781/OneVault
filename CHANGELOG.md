@@ -15,3 +15,6 @@
 - Local notification reminders via `flutter_local_notifications`, scheduled/cancelled on document save/delete; list tile now color-codes expiring/expired documents
 - Dashboard tab: expired/expiring-soon/total stat cards, expired and expiring-soon sections (Phase 6)
 - Bottom nav (`HomeShell`) with Dashboard and Documents tabs; extracted shared `DocumentTile` used by both
+- App lock: PIN (salted hash) + optional biometric via `local_auth`, gating the whole app (Phase 7)
+- AES-256-GCM encryption at rest for attached files and the `documentNumber`/`notes` DB columns, via `CryptoService`; key stored in `flutter_secure_storage`
+- Test fakes for `flutter_secure_storage`/`local_auth` platform interfaces so encryption/lock logic is unit-testable without real OS keychain/biometrics
