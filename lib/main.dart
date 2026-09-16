@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'features/documents/document_list_screen.dart';
+import 'features/home/home_shell.dart';
 import 'services/notification_service.dart';
 
 void main() async {
@@ -21,7 +21,7 @@ class VeyraApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
         useMaterial3: true,
       ),
-      home: const DocumentListScreen(),
+      home: const HomeShell(),
     );
   }
 }

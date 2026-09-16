@@ -13,3 +13,5 @@
 - List screen now navigates to the form to create or edit a document; category display labels
 - Expiry status logic (`ExpiryStatus`: noExpiry/ok/expiringSoon/expired) with unit tests (Phase 5)
 - Local notification reminders via `flutter_local_notifications`, scheduled/cancelled on document save/delete; list tile now color-codes expiring/expired documents
+- Dashboard tab: expired/expiring-soon/total stat cards, expired and expiring-soon sections (Phase 6)
+- Bottom nav (`HomeShell`) with Dashboard and Documents tabs; extracted shared `DocumentTile` used by both

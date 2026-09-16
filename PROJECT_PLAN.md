@@ -18,7 +18,7 @@ This file is the source of truth for progress. Status: `[ ]` not started,
 - [x] Phase 3 — Document list UI (browse, empty state)
 - [x] Phase 4 — Add/Edit document flow (form + file/image attach)
 - [x] Phase 5 — Expiry logic & local notifications/reminders
-- [ ] Phase 6 — Dashboard (upcoming/expired overview)
+- [x] Phase 6 — Dashboard (upcoming/expired overview)
 - [ ] Phase 7 — Security hardening (encryption at rest, app lock)
 - [ ] Phase 8 — Backup & restore
 - [ ] Phase 9 — Design polish (apply DESIGN_SYSTEM.md)

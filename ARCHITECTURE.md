@@ -6,8 +6,12 @@
 - `lib/repositories/` — repository classes wrapping DAOs; the only thing the
   UI/state layer talks to. Keeps Drift specifics out of the UI.
 - `lib/providers/` — Riverpod providers exposing repositories and app state.
-- `lib/features/<feature>/` — one folder per feature (documents, dashboard,
-  backup, ...), each with its own screens/widgets.
+- `lib/features/<feature>/` — one folder per feature (`home`, `dashboard`,
+  `documents`, `backup`, ...), each with its own screens/widgets. `home`
+  holds `HomeShell`, the top-level bottom-nav tab container (`main.dart`'s
+  `home:` widget). `documents/document_tile.dart` is shared between the
+  dashboard and the document list so status coloring/navigation stay in
+  one place.
 - `lib/models/` — plain Dart models/logic used outside the DB layer where
   Drift's generated row classes aren't a good fit (e.g. `expiry_status.dart`).
 - `lib/services/` — platform-facing services with side effects outside the
