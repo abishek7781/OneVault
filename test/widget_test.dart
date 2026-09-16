@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:veyra/data/database.dart';
 import 'package:veyra/features/documents/document_list_screen.dart';
 import 'package:veyra/providers/database_providers.dart';
+import 'package:veyra/theme/app_theme.dart';
 
 void main() {
   testWidgets('Document list shows empty state', (tester) async {
@@ -13,7 +14,7 @@ void main() {
         overrides: [
           documentListProvider.overrideWith((ref) => Stream.value(const <Document>[])),
         ],
-        child: const MaterialApp(home: DocumentListScreen()),
+        child: MaterialApp(theme: AppTheme.light(), home: const DocumentListScreen()),
       ),
     );
     await tester.pump();

@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage_platform_interface/flutter_secure_storage_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -10,18 +11,31 @@ void main() {
     FlutterSecureStoragePlatform.instance = FakeSecureStorage();
   });
 
-  test('dark mode defaults to true when nothing has been saved', () async {
-    expect(await SettingsService.instance.isDarkMode(), isTrue);
+  test('theme mode defaults to system when nothing has been saved', () async {
+    expect(await SettingsService.instance.getThemeMode(), ThemeMode.system);
   });
 
-  test('setDarkMode persists the choice', () async {
+  test('setThemeMode persists each choice', () async {
     final settings = SettingsService.instance;
 
-    await settings.setDarkMode(false);
-    expect(await settings.isDarkMode(), isFalse);
+    await settings.setThemeMode(ThemeMode.dark);
+    expect(await settings.getThemeMode(), ThemeMode.dark);
 
-    await settings.setDarkMode(true);
-    expect(await settings.isDarkMode(), isTrue);
+    await settings.setThemeMode(ThemeMode.light);
+    expect(await settings.getThemeMode(), ThemeMode.light);
+
+    await settings.setThemeMode(ThemeMode.system);
+    expect(await settings.getThemeMode(), ThemeMode.system);
+  });
+
+  test('migrates a legacy dark/light preference forward', () async {
+    await FlutterSecureStoragePlatform.instance.write(
+      key: 'veyra.dark_mode',
+      value: 'light',
+      options: const {},
+    );
+
+    expect(await SettingsService.instance.getThemeMode(), ThemeMode.light);
   });
 
   test('user name round-trips', () async {

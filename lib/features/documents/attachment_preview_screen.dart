@@ -3,7 +3,9 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:open_filex/open_filex.dart';
 import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
 import '../../services/crypto_service.dart';
 import '../../theme/app_background.dart';
@@ -11,9 +13,9 @@ import '../../theme/glass_card.dart';
 import '../../theme/glass_theme.dart';
 
 /// Decrypts and shows an attached file. Images render inline; other file
-/// types get a "no preview available" card rather than failing outright —
-/// see DECISIONS.md for why this doesn't pull in a PDF/document viewer
-/// package.
+/// types get a card with an "Open externally" action that decrypts to a
+/// temporary file and hands it to the OS's own viewer, rather than pulling
+/// in an in-app PDF/document viewer package — see DECISIONS.md.
 class AttachmentPreviewScreen extends ConsumerStatefulWidget {
   const AttachmentPreviewScreen({super.key, required this.filePath, required this.fileName});
 
@@ -29,6 +31,8 @@ class _AttachmentPreviewScreenState extends ConsumerState<AttachmentPreviewScree
 
   Uint8List? _bytes;
   String? _errorMessage;
+  String? _tempFilePath;
+  bool _opening = false;
 
   bool get _isImage => _imageExtensions.contains(p.extension(widget.fileName).toLowerCase());
 
@@ -36,6 +40,15 @@ class _AttachmentPreviewScreenState extends ConsumerState<AttachmentPreviewScree
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    final tempPath = _tempFilePath;
+    if (tempPath != null) {
+      File(tempPath).delete().ignore();
+    }
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -59,6 +72,31 @@ class _AttachmentPreviewScreenState extends ConsumerState<AttachmentPreviewScree
         _errorMessage = 'This file could not be decrypted. If you restored a different '
             'backup since it was added, its encryption key may no longer match.';
       });
+    }
+  }
+
+  Future<void> _openExternally() async {
+    final bytes = _bytes;
+    if (bytes == null || _opening) return;
+
+    setState(() => _opening = true);
+    try {
+      var tempPath = _tempFilePath;
+      if (tempPath == null) {
+        final tempDir = await getTemporaryDirectory();
+        tempPath = p.join(tempDir.path, widget.fileName);
+        await File(tempPath).writeAsBytes(bytes);
+        _tempFilePath = tempPath;
+      }
+      final result = await OpenFilex.open(tempPath);
+      if (!mounted) return;
+      if (result.type != ResultType.done) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Could not open this file: ${result.message}')));
+      }
+    } finally {
+      if (mounted) setState(() => _opening = false);
     }
   }
 
@@ -97,10 +135,16 @@ class _AttachmentPreviewScreenState extends ConsumerState<AttachmentPreviewScree
       colors,
       Icons.insert_drive_file_outlined,
       'Preview not available for this file type.\n${widget.fileName}',
+      showOpenButton: true,
     );
   }
 
-  Widget _message(GlassColors colors, IconData icon, String text) {
+  Widget _message(
+    GlassColors colors,
+    IconData icon,
+    String text, {
+    bool showOpenButton = false,
+  }) {
     return Padding(
       padding: const EdgeInsets.all(24),
       child: GlassCard(
@@ -110,6 +154,20 @@ class _AttachmentPreviewScreenState extends ConsumerState<AttachmentPreviewScree
             Icon(icon, size: 48, color: colors.text),
             const SizedBox(height: 16),
             Text(text, textAlign: TextAlign.center, style: TextStyle(color: colors.text)),
+            if (showOpenButton) ...[
+              const SizedBox(height: 20),
+              FilledButton.icon(
+                onPressed: _opening ? null : _openExternally,
+                icon: _opening
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                      )
+                    : const Icon(Icons.open_in_new),
+                label: const Text('Open externally'),
+              ),
+            ],
           ],
         ),
       ),

@@ -438,3 +438,100 @@ specifically, with plain synchronous `autofocus` covering every other case.
 
 Date:
 2026-09-17
+
+---
+
+Decision:
+Replaced the PIN `TextField` + system keyboard on the lock screen with a
+custom circular dial pad (digits 0-9, backspace, submit arrow) and an
+animated dot row, and deliberately dropped the `GlassCard` box the rest of
+the app uses — the lock screen now floats directly on the gradient,
+closer to a native OS passcode screen.
+
+Reason:
+Directly requested ("keep the numbers like a dial pad... make the design
+unique"). As a side effect, this also fully removes the entire class of
+bug fixed earlier today (Face ID leaving the system keyboard's text-input
+connection stale) — there's no `TextField` involved in PIN entry anymore,
+so there's nothing for a dismissed biometric prompt to interrupt. PIN
+length stays flexible (no fixed digit count, matching what `AppLockService`
+already validates — at least 4 digits, no upper bound), submitted via an
+explicit arrow key rather than auto-submitting at a fixed length, so an
+existing PIN of any length still works without a migration.
+
+Date:
+2026-09-17
+
+---
+
+Decision:
+Single-line text fields across the app (document form's Title/Document
+number/Reminder-days, the lock screen's name field, Settings' name/PIN
+dialogs, Backup's passphrase dialogs) now set `textInputAction: TextInputAction.done`
+with an explicit `FocusScope.of(context).unfocus()` on completion, and
+forms with multiple fields also dismiss the keyboard on tap-outside via a
+`GestureDetector`. The document form's multi-line Notes field is
+deliberately left without this treatment.
+
+Reason:
+Directly requested ("when the keyboard action is done, pls close the
+keyboard"). Flutter doesn't dismiss the on-screen keyboard automatically
+when a field's "done"/action button is pressed — that has to be done
+explicitly per field. Multi-field dialogs (PIN confirm, passphrase
+confirm) chain focus from the first field to the second via a `FocusNode`
+instead of dismissing, so "done" on the first field moves to the second
+rather than closing the keyboard mid-entry. The Notes field is excluded
+because it's multi-line — a "done" action there would block entering a
+newline, so tap-outside-to-dismiss (already added to the surrounding
+form) covers closing it instead.
+
+Date:
+2026-09-17
+
+---
+
+Decision:
+Non-image attachments (PDFs, etc.) now get an "Open externally" button on
+the preview screen's fallback card, using `open_filex` to decrypt to a
+temp file and hand it to the OS's own viewer, rather than adding an
+in-app PDF/document-rendering package.
+
+Reason:
+A user reported a PDF attachment's preview "not loading" — traced (via a
+pasted debug log referencing the picked PDF) to the existing fallback
+message rendering correctly but not doing anything useful, since non-image
+files had no way to actually be viewed. `open_filex` was chosen over an
+in-app renderer (e.g. `pdfx`) because it needs no native plugin at all on
+desktop — its `open()` call is pure Dart `Process.start('open'|'cmd
+start'|'xdg-open', ...)` on macOS/Windows/Linux (confirmed by reading its
+source before adding it) and only registers a thin native shim on
+iOS/Android, which is the smaller, lower-risk addition given this
+project's earlier native-build/signing troubles. Verified with `pod
+install` (iOS and macOS) and an unsigned macOS build after adding it — no
+new pods pulled in on macOS since the desktop path is native-plugin-free.
+The decrypted bytes are written to a temporary file only when "Open
+externally" is tapped (not eagerly), and that temp file is best-effort
+deleted when the preview screen closes.
+
+Date:
+2026-09-17
+
+---
+
+Decision:
+`lock_screen_test.dart`'s two "ends in a successful unlock" tests use
+bounded `tester.pump()` calls instead of `pumpAndSettle()` right after the
+final submit.
+
+Reason:
+The dial pad's submit key shows an indeterminate `CircularProgressIndicator`
+while `_busy` is true, which animates forever and never lets `pumpAndSettle`
+settle in an isolated widget test — in the real app, `LockScreen` gets
+swapped out for `HomeShell` as soon as `isUnlockedProvider` flips, so the
+spinner never has to resolve on its own there. Same category of issue as
+the drift-stream `pumpAndSettle` hang documented earlier in this file, and
+the same fix: bounded pumps for anything that leaves an indeterminate
+animation on screen.
+
+Date:
+2026-09-17

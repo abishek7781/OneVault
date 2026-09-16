@@ -12,6 +12,18 @@ import 'package:veyra/services/app_lock_service.dart';
 import 'support/fake_local_auth.dart';
 import 'support/fake_secure_storage.dart';
 
+Future<void> _tapDigits(WidgetTester tester, String digits) async {
+  for (final digit in digits.split('')) {
+    await tester.tap(find.text(digit));
+    await tester.pump();
+  }
+}
+
+Future<void> _tapSubmit(WidgetTester tester) async {
+  await tester.tap(find.byIcon(Icons.arrow_forward));
+  await tester.pump();
+}
+
 void main() {
   setUp(() {
     FlutterSecureStoragePlatform.instance = FakeSecureStorage();
@@ -33,10 +45,24 @@ void main() {
     expect(find.text('Welcome to Veyra'), findsOneWidget);
 
     await tester.enterText(find.widgetWithText(TextField, 'Your name'), 'Abishek');
-    await tester.enterText(find.widgetWithText(TextField, 'PIN'), '1234');
-    await tester.enterText(find.widgetWithText(TextField, 'Confirm PIN'), '1234');
-    await tester.tap(find.text('Get started'));
+    await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
+
+    expect(find.text('Create a PIN'), findsOneWidget);
+
+    await _tapDigits(tester, '1234');
+    await _tapSubmit(tester);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Confirm your PIN'), findsOneWidget);
+
+    await _tapDigits(tester, '1234');
+    await _tapSubmit(tester);
+    // Not pumpAndSettle: the submit key shows an indeterminate spinner
+    // while busy, which never "settles" on its own in an isolated test
+    // (the real app navigates LockScreen away as soon as it unlocks).
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
 
     expect(container.read(isUnlockedProvider), isTrue);
     expect(container.read(userNameProvider), 'Abishek');
@@ -54,9 +80,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.widgetWithText(TextField, 'PIN'), '1234');
-    await tester.enterText(find.widgetWithText(TextField, 'Confirm PIN'), '1234');
-    await tester.tap(find.text('Get started'));
+    await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
 
     expect(find.text('Please tell us your name'), findsOneWidget);
@@ -76,9 +100,15 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.enterText(find.widgetWithText(TextField, 'Your name'), 'Abishek');
-    await tester.enterText(find.widgetWithText(TextField, 'PIN'), '1234');
-    await tester.enterText(find.widgetWithText(TextField, 'Confirm PIN'), '9999');
-    await tester.tap(find.text('Get started'));
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    await _tapDigits(tester, '1234');
+    await _tapSubmit(tester);
+    await tester.pumpAndSettle();
+
+    await _tapDigits(tester, '9999');
+    await _tapSubmit(tester);
     await tester.pumpAndSettle();
 
     expect(find.text('PINs do not match'), findsOneWidget);
@@ -101,17 +131,18 @@ void main() {
 
     expect(find.text('Enter your PIN'), findsOneWidget);
 
-    await tester.enterText(find.widgetWithText(TextField, 'PIN'), '0000');
-    await tester.tap(find.text('Unlock'));
+    await _tapDigits(tester, '0000');
+    await _tapSubmit(tester);
     await tester.pump();
     await tester.pump(const Duration(seconds: 2));
 
     expect(find.text('Incorrect PIN'), findsOneWidget);
     expect(container.read(isUnlockedProvider), isFalse);
 
-    await tester.enterText(find.widgetWithText(TextField, 'PIN'), '4321');
-    await tester.tap(find.text('Unlock'));
-    await tester.pumpAndSettle();
+    await _tapDigits(tester, '4321');
+    await _tapSubmit(tester);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
 
     expect(container.read(isUnlockedProvider), isTrue);
   });

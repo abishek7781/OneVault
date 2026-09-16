@@ -74,3 +74,19 @@
 
 ### Notes
 - Confirmed the earlier "could not open the file" report was a missing-file case (not a code bug) — most likely lost during this project's own debug→release reinstall testing cycles; the improved diagnostic message worked as intended
+
+### Fixed
+- Hard crash on real devices when biometric unlock was attempted: iOS terminates any app that calls Face ID without an `NSFaceIDUsageDescription` string in `Info.plist`. Added it (iOS) and the macOS equivalent (`ios/Runner/Info.plist`, `macos/Runner/Info.plist`) — this had never surfaced before because prior test runs hadn't reached the biometric code path on a real device
+
+### Added (Lock screen redesign)
+- Replaced the PIN `TextField`/system keyboard with a custom circular dial pad (0-9, backspace, submit arrow) and an animated PIN-dot row; PIN length stays flexible (≥4 digits, no fixed count), submitted explicitly rather than auto-submitting
+- Lock screen no longer uses the app's `GlassCard` — it floats directly on the gradient with its own indigo accent (`#818CF8`), giving it a distinct identity closer to a native passcode screen
+- As a side effect, this removes the entire class of bug behind the earlier "can't type PIN after Face ID" fix — there's no `TextField` involved in PIN entry anymore
+- Setup flow (name → PIN → confirm PIN) is now a small state machine sharing one dial pad for both PIN entries
+- Updated `lock_screen_test.dart` for the new dial-pad interaction (tap digits/submit instead of `enterText`); two tests now use bounded pumps instead of `pumpAndSettle()` after a successful unlock, since the submit key's busy-state spinner never "settles" on its own in an isolated widget test
+
+### Fixed (Keyboard dismissal)
+- The on-screen keyboard now closes when a field's "done" action is pressed, across the document form (Title/Document number/Reminder-days), the lock screen's name field, Settings' name/PIN dialogs, and Backup's passphrase dialogs; the document form also dismisses the keyboard on tap-outside. Multi-field dialogs (confirm PIN/passphrase) chain focus to the next field instead of dismissing. The Notes field (multi-line) is left as-is so Return still inserts a newline
+
+### Added (Open non-image attachments externally)
+- `AttachmentPreviewScreen`'s "no preview available" fallback (PDFs and other non-image files) now has an "Open externally" button — decrypts to a temp file and opens it in the OS's own viewer via the new `open_filex` dependency, which needs no native plugin on desktop (pure `Process.start`)

@@ -50,18 +50,22 @@ semi-transparent cards.
   you get the nesting order wrong). Optional `glowColor` swaps the neutral
   border/shadow for a colored one (used on dashboard stat cards, the
   greeting card, "Add document") for visual variety against the darker
-  backdrop — not used on the lock screen's card, see DECISIONS.md.
+  backdrop.
 - `theme/glass_input.dart` — shared `TextField`/`TextFormField` styling
   (`glassInputDecoration(label, colors)`, `glassInputTextStyle(colors)`)
   for use inside a `GlassCard`; both take the current `GlassColors` so they
   adapt too.
 - Applied to: Dashboard, Documents list, document Add/Edit form, Settings,
-  Backup (reached from Settings), and the PIN lock screen. Standard system
-  dialogs (delete confirmation, backup passphrase prompt, change-PIN/name
-  dialogs, date picker) intentionally stay default Material styling —
-  they're short-lived, system-chrome-adjacent, and restyling them added
-  risk without much payoff, and they already track `isDarkModeProvider` via
+  Backup (reached from Settings). Standard system dialogs (delete
+  confirmation, backup passphrase prompt, change-PIN/name dialogs, date
+  picker) intentionally stay default Material styling — they're
+  short-lived, system-chrome-adjacent, and restyling them added risk
+  without much payoff, and they already track `isDarkModeProvider` via
   `MaterialApp.themeMode`.
+- **Exception: the lock screen doesn't use `GlassCard` at all** — its dial
+  pad and PIN dots float directly on `AppBackground`, deliberately
+  different from every other screen. See "Lock screen" below and
+  DECISIONS.md.
 
 ## Recurring components
 
@@ -77,6 +81,24 @@ semi-transparent cards.
   letter-spaced label (dashboard's Expired/Expiring soon sections,
   Settings' Appearance/Data & Security/Help groupings) rather than a plain
   heading — a common pattern for separating a screen into scannable groups.
+
+## Lock screen
+
+`lib/features/lock/lock_screen.dart` is intentionally its own thing, not
+another `GlassCard`-boxed form:
+
+- **Dial pad** (`_DialPad`) — 0-9 as circular keys, backspace, and a
+  circular submit (arrow) key that's dimmed until at least 4 digits are
+  entered. No system keyboard involved in PIN entry at all.
+- **PIN dots** (`_PinDots`) — an animated row that grows past a 4-dot
+  baseline as digits are entered, filling with the accent color
+  (`#818CF8`, indigo) rather than reusing `AppTheme.seedColor` or a status
+  color — the lock screen gets its own accent, used consistently for the
+  shield icon, submit key, and biometric link.
+- **Setup flow** is a small state machine (`_SetupStage`: name → pin →
+  confirmPin) reusing the same dial pad for both PIN entries — mismatch
+  sends the user back to the `pin` stage with both fields cleared, rather
+  than a separate confirm-field-next-to-PIN-field layout.
 
 ## Depth / "3D"
 

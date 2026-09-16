@@ -149,7 +149,8 @@ class _ViewBody extends StatelessWidget {
                   AttachmentRow(
                     fileName: attachment.fileName,
                     filePath: attachment.filePath,
-                    colors: colors,
+                    textColor: colors.text,
+                    mutedColor: colors.textMuted,
                   ),
               ],
             ),

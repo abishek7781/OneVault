@@ -13,10 +13,12 @@ import '../../data/database.dart';
 import '../../providers/database_providers.dart';
 import '../../providers/notification_providers.dart';
 import '../../services/crypto_service.dart';
-import '../../theme/app_background.dart';
-import '../../theme/glass_card.dart';
-import '../../theme/glass_input.dart';
-import '../../theme/glass_theme.dart';
+import '../../theme/app_card.dart';
+import '../../theme/app_colors.dart';
+import '../../theme/app_radius.dart';
+import '../../theme/app_spacing.dart';
+import '../../theme/app_text_styles.dart';
+import '../../theme/icon_badge.dart';
 import 'attachment_row.dart';
 import 'document_category_labels.dart';
 
@@ -30,6 +32,8 @@ class _AttachmentDraft {
   final String filePath;
   final String fileName;
 }
+
+const _reminderPresets = [7, 14, 30, 60, 90];
 
 /// Add/edit form for a single document. Pass [documentId] to edit an
 /// existing document, or leave it null to create a new one.
@@ -49,11 +53,11 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
   final _titleController = TextEditingController();
   final _documentNumberController = TextEditingController();
   final _notesController = TextEditingController();
-  final _reminderDaysController = TextEditingController(text: '30');
 
   DocumentCategory _category = DocumentCategory.other;
   DateTime? _issueDate;
   DateTime? _expiryDate;
+  int _reminderDaysBefore = 30;
   List<_AttachmentDraft> _attachments = [];
   Set<String> _originalAttachmentIds = {};
 
@@ -81,7 +85,7 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
       _titleController.text = doc.title;
       _documentNumberController.text = doc.documentNumber ?? '';
       _notesController.text = doc.notes ?? '';
-      _reminderDaysController.text = doc.reminderDaysBefore.toString();
+      _reminderDaysBefore = doc.reminderDaysBefore;
       _category = doc.category;
       _issueDate = doc.issueDate;
       _expiryDate = doc.expiryDate;
@@ -99,7 +103,6 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
     _titleController.dispose();
     _documentNumberController.dispose();
     _notesController.dispose();
-    _reminderDaysController.dispose();
     super.dispose();
   }
 
@@ -120,6 +123,14 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
         _expiryDate = picked;
       }
     });
+  }
+
+  Future<void> _pickCategory() async {
+    final picked = await showModalBottomSheet<DocumentCategory>(
+      context: context,
+      builder: (context) => _CategoryPickerSheet(selected: _category),
+    );
+    if (picked != null) setState(() => _category = picked);
   }
 
   Future<void> _pickFiles() async {
@@ -159,7 +170,6 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final reminderDays = int.tryParse(_reminderDaysController.text.trim()) ?? 30;
     final companion = DocumentsCompanion(
       title: Value(_titleController.text.trim()),
       category: Value(_category),
@@ -167,7 +177,7 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
       issueDate: Value(_issueDate),
       expiryDate: Value(_expiryDate),
       notes: Value(_emptyToNull(_notesController.text)),
-      reminderDaysBefore: Value(reminderDays),
+      reminderDaysBefore: Value(_reminderDaysBefore),
     );
 
     final repo = ref.read(documentRepositoryProvider);
@@ -215,123 +225,149 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = ref.watch(glassColorsProvider);
+    final colors = context.colors;
     return Scaffold(
-      extendBodyBehindAppBar: true,
       appBar: AppBar(
         title: Text(widget.isEditing ? 'Edit Document' : 'Add Document'),
-        backgroundColor: Colors.transparent,
-        foregroundColor: colors.text,
-        elevation: 0,
         actions: [
           if (widget.isEditing)
-            IconButton(onPressed: _delete, icon: const Icon(Icons.delete_outline)),
+            IconButton(
+              onPressed: _delete,
+              icon: Icon(Icons.delete_outline, color: colors.error),
+              tooltip: 'Delete',
+            ),
+          IconButton(onPressed: _save, icon: const Icon(Icons.check), tooltip: 'Save'),
+          const SizedBox(width: AppSpacing.s8),
         ],
       ),
-      body: AppBackground(
-        child: SafeArea(
-          child: _loading
-              ? Center(child: CircularProgressIndicator(color: colors.text))
-              : Form(
+      body: SafeArea(
+        child: _loading
+            ? Center(child: CircularProgressIndicator(color: colors.primary))
+            : GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => FocusScope.of(context).unfocus(),
+                child: Form(
                   key: _formKey,
                   child: ListView(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.s16,
+                      AppSpacing.s8,
+                      AppSpacing.s16,
+                      AppSpacing.s32,
+                    ),
                     children: [
-                      GlassCard(
+                      const _SectionHeading(icon: Icons.badge_outlined, label: 'Basic Information'),
+                      const SizedBox(height: AppSpacing.s8),
+                      AppCard(
                         child: Column(
                           children: [
                             TextFormField(
                               controller: _titleController,
-                              style: glassInputTextStyle(colors),
-                              decoration: glassInputDecoration('Title', colors),
+                              decoration: const InputDecoration(labelText: 'Title'),
+                              textInputAction: TextInputAction.done,
+                              onEditingComplete: () => FocusScope.of(context).unfocus(),
                               validator: (value) => (value == null || value.trim().isEmpty)
                                   ? 'Title is required'
                                   : null,
                             ),
-                            const SizedBox(height: 16),
-                            DropdownButtonFormField<DocumentCategory>(
-                              initialValue: _category,
-                              style: glassInputTextStyle(colors),
-                              dropdownColor: const Color(0xFF2A4B7C),
-                              decoration: glassInputDecoration('Category', colors),
-                              items: [
-                                for (final category in DocumentCategory.values)
-                                  DropdownMenuItem(
-                                    value: category,
-                                    child: Text(category.label),
-                                  ),
-                              ],
-                              onChanged: (value) {
-                                if (value != null) setState(() => _category = value);
-                              },
+                            const SizedBox(height: AppSpacing.s16),
+                            _SelectField(
+                              label: 'Category',
+                              value: _category.label,
+                              icon: _category.icon,
+                              iconColor: _category.accentColor,
+                              onTap: _pickCategory,
                             ),
-                            const SizedBox(height: 16),
+                            const SizedBox(height: AppSpacing.s16),
                             TextFormField(
                               controller: _documentNumberController,
-                              style: glassInputTextStyle(colors),
-                              decoration: glassInputDecoration('Document number (optional)', colors),
-                            ),
-                            const SizedBox(height: 8),
-                            _DatePickerTile(
-                              label: 'Issue date',
-                              date: _issueDate,
-                              colors: colors,
-                              onTap: () => _pickDate(isIssueDate: true),
-                              onClear: () => setState(() => _issueDate = null),
-                            ),
-                            _DatePickerTile(
-                              label: 'Expiry date',
-                              date: _expiryDate,
-                              colors: colors,
-                              onTap: () => _pickDate(isIssueDate: false),
-                              onClear: () => setState(() => _expiryDate = null),
-                            ),
-                            const SizedBox(height: 8),
-                            TextFormField(
-                              controller: _reminderDaysController,
-                              style: glassInputTextStyle(colors),
-                              decoration:
-                                  glassInputDecoration('Remind me (days before expiry)', colors),
-                              keyboardType: TextInputType.number,
-                            ),
-                            const SizedBox(height: 16),
-                            TextFormField(
-                              controller: _notesController,
-                              style: glassInputTextStyle(colors),
-                              decoration: glassInputDecoration('Notes (optional)', colors),
-                              maxLines: 3,
+                              decoration: const InputDecoration(
+                                labelText: 'Document number (optional)',
+                              ),
+                              textInputAction: TextInputAction.done,
+                              onEditingComplete: () => FocusScope.of(context).unfocus(),
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: AppSpacing.s24),
+                      const _SectionHeading(icon: Icons.event_outlined, label: 'Important Dates'),
+                      const SizedBox(height: AppSpacing.s8),
+                      AppCard(
+                        child: Column(
+                          children: [
+                            _SelectField(
+                              label: 'Issue date',
+                              value: _issueDate == null
+                                  ? 'Not set'
+                                  : DateFormat.yMMMd().format(_issueDate!),
+                              icon: Icons.calendar_today_outlined,
+                              onTap: () => _pickDate(isIssueDate: true),
+                              onClear: _issueDate == null
+                                  ? null
+                                  : () => setState(() => _issueDate = null),
+                            ),
+                            const SizedBox(height: AppSpacing.s16),
+                            _SelectField(
+                              label: 'Expiry date',
+                              value: _expiryDate == null
+                                  ? 'Not set'
+                                  : DateFormat.yMMMd().format(_expiryDate!),
+                              icon: Icons.event_busy_outlined,
+                              onTap: () => _pickDate(isIssueDate: false),
+                              onClear: _expiryDate == null
+                                  ? null
+                                  : () => setState(() => _expiryDate = null),
+                            ),
+                            const SizedBox(height: AppSpacing.s16),
+                            DropdownButtonFormField<int>(
+                              initialValue: _reminderDaysBefore,
+                              decoration: const InputDecoration(labelText: 'Remind me'),
+                              items: [
+                                for (final days in {..._reminderPresets, _reminderDaysBefore}.toList()..sort())
+                                  DropdownMenuItem(value: days, child: Text('$days days before')),
+                              ],
+                              onChanged: (value) {
+                                if (value != null) setState(() => _reminderDaysBefore = value);
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.s24),
                       Row(
                         children: [
-                          Text(
-                            'Attachments',
-                            style: TextStyle(
-                              color: colors.text,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
+                          const Expanded(
+                            child: _SectionHeading(
+                              icon: Icons.attach_file,
+                              label: 'Attachments',
                             ),
                           ),
-                          const Spacer(),
                           TextButton.icon(
                             onPressed: _pickFiles,
-                            icon: Icon(Icons.add, color: colors.text),
-                            label: Text('Add files', style: TextStyle(color: colors.text)),
+                            icon: const Icon(Icons.add, size: 18),
+                            label: const Text('Add files'),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 8),
-                      GlassCard(
+                      const SizedBox(height: AppSpacing.s8),
+                      AppCard(
                         padding: EdgeInsets.zero,
                         child: _attachments.isEmpty
                             ? Padding(
-                                padding: const EdgeInsets.all(16),
-                                child: Text(
-                                  'No files attached',
-                                  style: TextStyle(color: colors.textMuted),
+                                padding: const EdgeInsets.all(AppSpacing.s16),
+                                child: Column(
+                                  children: [
+                                    Text(
+                                      'Add files',
+                                      style: AppTextStyles.body(colors.textPrimary),
+                                    ),
+                                    const SizedBox(height: AppSpacing.s4),
+                                    Text(
+                                      'PDF, JPG, PNG',
+                                      style: AppTextStyles.caption(colors.textTertiary),
+                                    ),
+                                  ],
                                 ),
                               )
                             : Column(
@@ -340,54 +376,147 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
                                     AttachmentRow(
                                       fileName: draft.fileName,
                                       filePath: draft.filePath,
-                                      colors: colors,
+                                      textColor: colors.textPrimary,
+                                      mutedColor: colors.textTertiary,
                                       onRemove: () => _removeAttachment(draft),
                                     ),
                                 ],
                               ),
                       ),
-                      const SizedBox(height: 24),
-                      FilledButton(onPressed: _save, child: const Text('Save')),
+                      const SizedBox(height: AppSpacing.s24),
+                      const _SectionHeading(icon: Icons.notes_outlined, label: 'Notes'),
+                      const SizedBox(height: AppSpacing.s8),
+                      AppCard(
+                        child: TextFormField(
+                          controller: _notesController,
+                          decoration: const InputDecoration(labelText: 'Notes (optional)'),
+                          maxLines: 3,
+                          // No textInputAction/onEditingComplete here — this is
+                          // multi-line, so the return key should insert a
+                          // newline, not close the keyboard. Tap-outside
+                          // dismissal (above) covers closing it instead.
+                        ),
+                      ),
                     ],
                   ),
                 ),
+              ),
+      ),
+    );
+  }
+}
+
+class _SectionHeading extends StatelessWidget {
+  const _SectionHeading({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Row(
+      children: [
+        Icon(icon, size: 18, color: colors.primary),
+        const SizedBox(width: AppSpacing.s8),
+        Text(label, style: AppTextStyles.sectionHeading(colors.textSecondary)),
+      ],
+    );
+  }
+}
+
+/// A tappable, input-styled row used for fields whose value comes from a
+/// picker (date, category) rather than direct typing.
+class _SelectField extends StatelessWidget {
+  const _SelectField({
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.onTap,
+    this.iconColor,
+    this.onClear,
+  });
+
+  final String label;
+  final String value;
+  final IconData icon;
+  final Color? iconColor;
+  final VoidCallback onTap;
+  final VoidCallback? onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Material(
+      color: colors.surface,
+      borderRadius: AppRadius.mdRadius,
+      child: InkWell(
+        borderRadius: AppRadius.mdRadius,
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: AppSpacing.s12),
+          decoration: BoxDecoration(
+            borderRadius: AppRadius.mdRadius,
+            border: Border.all(color: colors.border),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, size: 20, color: iconColor ?? colors.textSecondary),
+              const SizedBox(width: AppSpacing.s12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label, style: AppTextStyles.caption(colors.textTertiary)),
+                    Text(value, style: AppTextStyles.body(colors.textPrimary)),
+                  ],
+                ),
+              ),
+              if (onClear != null)
+                IconButton(
+                  icon: Icon(Icons.close, size: 18, color: colors.textTertiary),
+                  onPressed: onClear,
+                )
+              else
+                Icon(Icons.chevron_right, color: colors.textTertiary),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _DatePickerTile extends StatelessWidget {
-  const _DatePickerTile({
-    required this.label,
-    required this.date,
-    required this.colors,
-    required this.onTap,
-    required this.onClear,
-  });
+class _CategoryPickerSheet extends StatelessWidget {
+  const _CategoryPickerSheet({required this.selected});
 
-  final String label;
-  final DateTime? date;
-  final GlassColors colors;
-  final VoidCallback onTap;
-  final VoidCallback onClear;
+  final DocumentCategory selected;
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      title: Text(label, style: TextStyle(color: colors.text)),
-      subtitle: Text(
-        date == null ? 'Not set' : DateFormat.yMMMd().format(date!),
-        style: TextStyle(color: colors.textMuted),
+    final colors = context.colors;
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.s16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Category', style: AppTextStyles.cardTitle(colors.textPrimary)),
+            const SizedBox(height: AppSpacing.s12),
+            for (final category in DocumentCategory.values)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: IconBadge(icon: category.icon, color: category.accentColor, size: 36),
+                title: Text(category.label, style: AppTextStyles.body(colors.textPrimary)),
+                trailing: category == selected
+                    ? Icon(Icons.check_circle, color: colors.primary)
+                    : null,
+                onTap: () => Navigator.of(context).pop(category),
+              ),
+          ],
+        ),
       ),
-      trailing: date == null
-          ? Icon(Icons.chevron_right, color: colors.text)
-          : IconButton(
-              icon: Icon(Icons.close, color: colors.text),
-              onPressed: onClear,
-            ),
-      onTap: onTap,
     );
   }
 }

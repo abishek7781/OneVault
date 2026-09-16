@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../data/database.dart';
 import '../../models/expiry_status.dart';
 import '../../providers/database_providers.dart';
+import '../../providers/home_tab_provider.dart';
 import '../../providers/settings_providers.dart';
-import '../../theme/app_background.dart';
-import '../../theme/app_theme.dart';
-import '../../theme/glass_card.dart';
-import '../../theme/glass_theme.dart';
+import '../../theme/app_card.dart';
+import '../../theme/app_colors.dart';
+import '../../theme/app_radius.dart';
+import '../../theme/app_spacing.dart';
+import '../../theme/app_text_styles.dart';
 import '../../theme/icon_badge.dart';
-import '../../theme/tap_depth.dart';
 import '../documents/document_form_screen.dart';
 import '../documents/document_tile.dart';
 
@@ -21,7 +21,7 @@ class DashboardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final documentsAsync = ref.watch(documentListProvider);
-    final colors = ref.watch(glassColorsProvider);
+    final colors = context.colors;
     final documents = documentsAsync.valueOrNull ?? const <Document>[];
     final needsAttention = documents.where((doc) {
       final status = expiryStatusOf(doc);
@@ -29,29 +29,23 @@ class DashboardScreen extends ConsumerWidget {
     }).toList();
 
     return Scaffold(
-      extendBodyBehindAppBar: true,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        foregroundColor: colors.text,
-        elevation: 0,
         actions: [
           Padding(
-            padding: const EdgeInsets.only(right: 8),
+            padding: const EdgeInsets.only(right: AppSpacing.s8),
             child: _NotificationBell(
               documents: needsAttention,
-              onTap: () => _showNotifications(context, colors, needsAttention),
+              onTap: () => _showNotifications(context, needsAttention),
             ),
           ),
         ],
       ),
-      body: AppBackground(
-        child: SafeArea(
-          child: documentsAsync.when(
-            data: (documents) => _DashboardBody(documents: documents),
-            loading: () => Center(child: CircularProgressIndicator(color: colors.text)),
-            error: (error, _) => Center(
-              child: Text('Error: $error', style: TextStyle(color: colors.text)),
-            ),
+      body: SafeArea(
+        child: documentsAsync.when(
+          data: (documents) => _DashboardBody(documents: documents),
+          loading: () => Center(child: CircularProgressIndicator(color: colors.primary)),
+          error: (error, _) => Center(
+            child: Text('Error: $error', style: AppTextStyles.body(colors.textPrimary)),
           ),
         ),
       ),
@@ -59,61 +53,42 @@ class DashboardScreen extends ConsumerWidget {
   }
 }
 
-void _showNotifications(BuildContext context, GlassColors colors, List<Document> items) {
+void _showNotifications(BuildContext context, List<Document> items) {
+  final colors = context.colors;
   showModalBottomSheet<void>(
     context: context,
-    backgroundColor: Colors.transparent,
-    isScrollControlled: true,
     builder: (context) {
       return SafeArea(
-        child: Container(
-          margin: const EdgeInsets.all(12),
-          constraints: const BoxConstraints(maxHeight: 480),
-          decoration: BoxDecoration(
-            gradient: colors.gradient,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: colors.cardBorder),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(Icons.notifications, color: colors.text),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Notifications',
-                      style: TextStyle(
-                        color: colors.text,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                if (items.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 24),
-                    child: Text(
-                      'No notifications right now.',
-                      style: TextStyle(color: colors.textMuted),
-                    ),
-                  )
-                else
-                  Flexible(
-                    child: ListView(
-                      shrinkWrap: true,
-                      children: [
-                        for (final doc in items) DocumentTile(doc, onGlass: true),
-                      ],
-                    ),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.s16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.notifications_outlined, color: colors.textPrimary),
+                  const SizedBox(width: AppSpacing.s8),
+                  Text('Notifications', style: AppTextStyles.cardTitle(colors.textPrimary)),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.s12),
+              if (items.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.s24),
+                  child: Text(
+                    'No notifications right now.',
+                    style: AppTextStyles.body(colors.textSecondary),
                   ),
-              ],
-            ),
+                )
+              else
+                Flexible(
+                  child: ListView(
+                    shrinkWrap: true,
+                    children: [for (final doc in items) DocumentTile(doc)],
+                  ),
+                ),
+            ],
           ),
         ),
       );
@@ -142,7 +117,11 @@ class _NotificationBell extends StatelessWidget {
               child: Container(
                 width: 10,
                 height: 10,
-                decoration: const BoxDecoration(color: Colors.redAccent, shape: BoxShape.circle),
+                decoration: BoxDecoration(
+                  color: context.colors.error,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: context.colors.surface, width: 1.5),
+                ),
               ),
             ),
         ],
@@ -158,112 +137,106 @@ class _DashboardBody extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final colors = ref.watch(glassColorsProvider);
+    final colors = context.colors;
     final expired = <Document>[];
     final expiringSoon = <Document>[];
+    final upcoming = <Document>[];
     for (final doc in documents) {
       switch (expiryStatusOf(doc)) {
         case ExpiryStatus.expired:
           expired.add(doc);
+          upcoming.add(doc);
         case ExpiryStatus.expiringSoon:
           expiringSoon.add(doc);
+          upcoming.add(doc);
         case ExpiryStatus.ok:
+          upcoming.add(doc);
         case ExpiryStatus.noExpiry:
           break;
       }
     }
+    upcoming.sort((a, b) => a.expiryDate!.compareTo(b.expiryDate!));
+    final preview = upcoming.take(4).toList();
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.s16,
+        AppSpacing.s8,
+        AppSpacing.s16,
+        AppSpacing.s32,
+      ),
       children: [
-        _GreetingCard(documents: documents, expired: expired, expiringSoon: expiringSoon),
-        const SizedBox(height: 16),
-        _QuickActions(),
-        const SizedBox(height: 20),
+        _Greeting(),
+        const SizedBox(height: AppSpacing.s20),
+        const _VaultHero(),
+        const SizedBox(height: AppSpacing.s24),
         Row(
           children: [
             Expanded(
-              child: _StatCard(
-                label: 'Expired',
-                count: expired.length,
-                color: Theme.of(context).colorScheme.error,
-                icon: Icons.error_outline,
-              ),
+              child: _StatCard(label: 'Expired', count: expired.length, color: colors.error),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpacing.s12),
             Expanded(
               child: _StatCard(
-                label: 'Expiring soon',
+                label: 'Expiring Soon',
                 count: expiringSoon.length,
-                color: AppTheme.warningColor,
-                icon: Icons.schedule_outlined,
+                color: colors.warning,
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppSpacing.s12),
             Expanded(
               child: _StatCard(
-                label: 'Total',
+                label: 'Total Documents',
                 count: documents.length,
-                color: Theme.of(context).colorScheme.primary,
-                icon: Icons.folder_outlined,
+                color: colors.primary,
               ),
             ),
           ],
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: AppSpacing.s24),
+        _SectionHeader(
+          'Upcoming Expiry',
+          trailing: documents.isEmpty
+              ? null
+              : TextButton(
+                  onPressed: () => ref.read(homeTabIndexProvider.notifier).state = 1,
+                  child: const Text('View all'),
+                ),
+        ),
+        const SizedBox(height: AppSpacing.s8),
         if (documents.isEmpty)
           const _EmptyDashboard()
-        else if (expired.isEmpty && expiringSoon.isEmpty)
-          GlassCard(
-            child: Center(
-              child: Text(
-                'Nothing expiring soon. You\'re all caught up.',
-                style: TextStyle(color: colors.text),
-              ),
+        else if (preview.isEmpty)
+          AppCard(
+            child: Text(
+              "Nothing expiring soon. You're all caught up.",
+              style: AppTextStyles.body(colors.textSecondary),
             ),
           )
-        else ...[
-          if (expired.isNotEmpty) ...[
-            const _SectionHeader('Expired', icon: Icons.error_outline),
-            const SizedBox(height: 8),
-            GlassCard(
-              padding: EdgeInsets.zero,
-              child: Column(
-                children: [
-                  for (final doc in expired) DocumentTile(doc, onGlass: true),
+        else
+          AppCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                for (var i = 0; i < preview.length; i++) ...[
+                  DocumentTile(preview[i]),
+                  if (i != preview.length - 1)
+                    Divider(height: 1, color: colors.border, indent: 16, endIndent: 16),
                 ],
-              ),
+              ],
             ),
-            const SizedBox(height: 16),
-          ],
-          if (expiringSoon.isNotEmpty) ...[
-            const _SectionHeader('Expiring soon', icon: Icons.schedule_outlined),
-            const SizedBox(height: 8),
-            GlassCard(
-              padding: EdgeInsets.zero,
-              child: Column(
-                children: [
-                  for (final doc in expiringSoon) DocumentTile(doc, onGlass: true),
-                ],
-              ),
-            ),
-          ],
-        ],
+          ),
+        const SizedBox(height: AppSpacing.s24),
+        _SectionHeader('Quick Actions'),
+        const SizedBox(height: AppSpacing.s8),
+        const _QuickActions(),
       ],
     );
   }
 }
 
-class _GreetingCard extends ConsumerWidget {
-  const _GreetingCard({
-    required this.documents,
-    required this.expired,
-    required this.expiringSoon,
-  });
-
-  final List<Document> documents;
-  final List<Document> expired;
-  final List<Document> expiringSoon;
+class _Greeting extends ConsumerWidget {
+  const _Greeting();
 
   String get _greeting {
     final hour = DateTime.now().hour;
@@ -272,112 +245,68 @@ class _GreetingCard extends ConsumerWidget {
     return 'Good evening';
   }
 
-  String get _summary {
-    if (documents.isEmpty) return 'Add your first document to get started.';
-    if (expired.isNotEmpty) {
-      return '${expired.length} document${expired.length == 1 ? '' : 's'} need${expired.length == 1 ? 's' : ''} your attention.';
-    }
-    if (expiringSoon.isNotEmpty) {
-      return '${expiringSoon.length} document${expiringSoon.length == 1 ? '' : 's'} expiring soon.';
-    }
-    return 'Everything is up to date.';
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final colors = ref.watch(glassColorsProvider);
+    final colors = context.colors;
     final name = ref.watch(userNameProvider);
-    final greeting = name == null || name.trim().isEmpty ? _greeting : '$_greeting, ${name.trim()}';
 
-    return GlassCard(
-      glowColor: Colors.amber,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('$_greeting,', style: AppTextStyles.body(colors.textSecondary)),
+        if (name != null && name.trim().isNotEmpty)
+          Text(name.trim(), style: AppTextStyles.greeting(colors.textPrimary)),
+        const SizedBox(height: AppSpacing.s8),
+        Text(
+          'Keep your important things safe and never miss a deadline.',
+          style: AppTextStyles.secondary(colors.textSecondary),
+        ),
+      ],
+    );
+  }
+}
+
+class _VaultHero extends StatelessWidget {
+  const _VaultHero();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.s24),
+      decoration: BoxDecoration(
+        borderRadius: AppRadius.xlRadius,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [colors.primary, Color.lerp(colors.primary, Colors.black, 0.35)!],
+        ),
+      ),
       child: Row(
         children: [
-          IconBadge(icon: Icons.wb_sunny_outlined, color: Colors.amber, size: 48),
-          const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  greeting,
-                  style: TextStyle(color: colors.text, fontSize: 20, fontWeight: FontWeight.bold),
+                  'Your Personal Vault',
+                  style: AppTextStyles.cardTitle(
+                    colors.onPrimary,
+                  ).copyWith(fontSize: 20, fontWeight: FontWeight.w700),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpacing.s4),
                 Text(
-                  DateFormat.yMMMMEEEEd().format(DateTime.now()),
-                  style: TextStyle(color: colors.textMuted, fontSize: 12),
+                  'Store. Track. Be Reminded.',
+                  style: AppTextStyles.secondary(colors.onPrimary.withValues(alpha: 0.85)),
                 ),
-                const SizedBox(height: 8),
-                Text(_summary, style: TextStyle(color: colors.text)),
               ],
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _QuickActions extends ConsumerWidget {
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final colors = ref.watch(glassColorsProvider);
-    return TapDepth(
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const DocumentFormScreen()),
-      ),
-      child: GlassCard(
-        padding: const EdgeInsets.symmetric(vertical: 14),
-        glowColor: const Color(0xFF2DD4BF),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.add_circle_outline, color: Color(0xFF2DD4BF)),
-            const SizedBox(width: 8),
-            Text(
-              'Add document',
-              style: TextStyle(color: colors.text, fontWeight: FontWeight.w600),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _StatCard extends ConsumerWidget {
-  const _StatCard({
-    required this.label,
-    required this.count,
-    required this.color,
-    required this.icon,
-  });
-
-  final String label;
-  final int count;
-  final Color color;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final colors = ref.watch(glassColorsProvider);
-    return GlassCard(
-      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 4),
-      glowColor: color,
-      child: Column(
-        children: [
-          IconBadge(icon: icon, color: color, size: 32),
-          const SizedBox(height: 8),
-          Text(
-            '$count',
-            style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: color),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: TextStyle(color: colors.text, fontSize: 12),
-            textAlign: TextAlign.center,
+          Icon(
+            Icons.shield_outlined,
+            color: colors.onPrimary.withValues(alpha: 0.9),
+            size: 40,
           ),
         ],
       ),
@@ -385,26 +314,32 @@ class _StatCard extends ConsumerWidget {
   }
 }
 
-class _SectionHeader extends ConsumerWidget {
-  const _SectionHeader(this.title, {required this.icon});
-
-  final String title;
-  final IconData icon;
+class _QuickActions extends StatelessWidget {
+  const _QuickActions();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final colors = ref.watch(glassColorsProvider);
+  Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, size: 18, color: colors.text),
-        const SizedBox(width: 8),
-        Text(
-          title.toUpperCase(),
-          style: TextStyle(
-            color: colors.text,
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0.8,
+        Expanded(
+          flex: 3,
+          child: FilledButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const DocumentFormScreen()),
+            ),
+            icon: const Icon(Icons.add),
+            label: const Text('Add Document'),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.s12),
+        Expanded(
+          flex: 2,
+          child: OutlinedButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const DocumentFormScreen()),
+            ),
+            icon: const Icon(Icons.document_scanner_outlined),
+            label: const Text('Scan'),
           ),
         ),
       ],
@@ -412,28 +347,78 @@ class _SectionHeader extends ConsumerWidget {
   }
 }
 
-class _EmptyDashboard extends ConsumerWidget {
+class _StatCard extends StatelessWidget {
+  const _StatCard({required this.label, required this.count, required this.color});
+
+  final String label;
+  final int count;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return AppCard(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s16, horizontal: AppSpacing.s8),
+      child: Column(
+        children: [
+          IconBadge(icon: _iconFor(label), color: color, size: 32),
+          const SizedBox(height: AppSpacing.s8),
+          Text('$count', style: AppTextStyles.statValue(colors.textPrimary)),
+          const SizedBox(height: AppSpacing.s4),
+          Text(
+            label,
+            style: AppTextStyles.caption(colors.textSecondary),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+
+  IconData _iconFor(String label) => switch (label) {
+    'Expired' => Icons.error_outline,
+    'Expiring Soon' => Icons.schedule_outlined,
+    _ => Icons.folder_outlined,
+  };
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader(this.title, {this.trailing});
+
+  final String title;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Row(
+      children: [
+        Expanded(child: Text(title, style: AppTextStyles.sectionHeading(colors.textSecondary))),
+        ?trailing,
+      ],
+    );
+  }
+}
+
+class _EmptyDashboard extends StatelessWidget {
   const _EmptyDashboard();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final colors = ref.watch(glassColorsProvider);
-    return GlassCard(
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return AppCard(
       child: Column(
         children: [
-          IconBadge(icon: Icons.folder_open, color: colors.text, size: 56),
-          const SizedBox(height: 16),
-          Text(
-            'No documents yet',
-            style: TextStyle(color: colors.text, fontSize: 16, fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 8),
+          IconBadge(icon: Icons.folder_open, color: colors.primary, size: 56),
+          const SizedBox(height: AppSpacing.s16),
+          Text('No documents yet', style: AppTextStyles.cardTitle(colors.textPrimary)),
+          const SizedBox(height: AppSpacing.s8),
           Text(
             'Add your first document to see it here.',
-            style: TextStyle(color: colors.textMuted),
+            style: AppTextStyles.secondary(colors.textSecondary),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.s16),
           FilledButton.icon(
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const DocumentFormScreen()),

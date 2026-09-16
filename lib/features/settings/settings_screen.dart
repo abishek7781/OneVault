@@ -77,6 +77,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Widget build(BuildContext context) {
     final colors = ref.watch(glassColorsProvider);
     final isDark = ref.watch(isDarkModeProvider);
+    final themeMode = ref.watch(themeModeProvider);
     final name = ref.watch(userNameProvider);
 
     return Scaffold(
@@ -118,21 +119,35 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               _SectionLabel('Appearance', colors: colors),
               const SizedBox(height: 8),
               GlassCard(
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    IconBadge(
-                      icon: isDark ? Icons.dark_mode_outlined : Icons.light_mode_outlined,
-                      color: colors.text,
+                    Row(
+                      children: [
+                        IconBadge(
+                          icon: isDark ? Icons.dark_mode_outlined : Icons.light_mode_outlined,
+                          color: colors.text,
+                        ),
+                        const SizedBox(width: 16),
+                        Text('Appearance', style: TextStyle(color: colors.text)),
+                      ],
                     ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Text('Dark mode', style: TextStyle(color: colors.text)),
-                    ),
-                    Switch(
-                      value: isDark,
-                      onChanged: (value) {
-                        ref.read(isDarkModeProvider.notifier).state = value;
-                        ref.read(settingsServiceProvider).setDarkMode(value);
+                    const SizedBox(height: 12),
+                    SegmentedButton<ThemeMode>(
+                      segments: const [
+                        ButtonSegment(value: ThemeMode.system, label: Text('System')),
+                        ButtonSegment(value: ThemeMode.light, label: Text('Light')),
+                        ButtonSegment(value: ThemeMode.dark, label: Text('Dark')),
+                      ],
+                      selected: {themeMode},
+                      onSelectionChanged: (selection) {
+                        final mode = selection.first;
+                        ref.read(themeModeProvider.notifier).state = mode;
+                        ref.read(settingsServiceProvider).setThemeMode(mode);
+                        final resolvedIsDark = mode == ThemeMode.system
+                            ? MediaQuery.platformBrightnessOf(context) == Brightness.dark
+                            : mode == ThemeMode.dark;
+                        ref.read(isDarkModeProvider.notifier).state = resolvedIsDark;
                       },
                     ),
                   ],
@@ -268,6 +283,7 @@ class _TextFieldDialogState extends State<_TextFieldDialog> {
         textCapitalization: TextCapitalization.words,
         autofocus: true,
         decoration: InputDecoration(labelText: widget.label),
+        textInputAction: TextInputAction.done,
         onSubmitted: (value) => Navigator.of(context).pop(value),
       ),
       actions: [
@@ -294,12 +310,14 @@ class _PinDialog extends StatefulWidget {
 class _PinDialogState extends State<_PinDialog> {
   final _pinController = TextEditingController();
   final _confirmController = TextEditingController();
+  final _confirmFocusNode = FocusNode();
   String? _error;
 
   @override
   void dispose() {
     _pinController.dispose();
     _confirmController.dispose();
+    _confirmFocusNode.dispose();
     super.dispose();
   }
 
@@ -329,14 +347,31 @@ class _PinDialogState extends State<_PinDialog> {
             keyboardType: TextInputType.number,
             autofocus: true,
             decoration: const InputDecoration(labelText: 'PIN'),
+            textInputAction: widget.requireConfirmation
+                ? TextInputAction.next
+                : TextInputAction.done,
+            onEditingComplete: () {
+              if (widget.requireConfirmation) {
+                _confirmFocusNode.requestFocus();
+              } else {
+                FocusScope.of(context).unfocus();
+                _submit();
+              }
+            },
           ),
           if (widget.requireConfirmation) ...[
             const SizedBox(height: 12),
             TextField(
               controller: _confirmController,
+              focusNode: _confirmFocusNode,
               obscureText: true,
               keyboardType: TextInputType.number,
               decoration: const InputDecoration(labelText: 'Confirm PIN'),
+              textInputAction: TextInputAction.done,
+              onEditingComplete: () {
+                FocusScope.of(context).unfocus();
+                _submit();
+              },
             ),
           ],
           if (_error != null) ...[

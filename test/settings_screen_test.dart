@@ -26,7 +26,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Add your name'), findsOneWidget);
-    expect(find.text('Dark mode'), findsOneWidget);
+    expect(find.text('Appearance'), findsOneWidget);
     expect(find.text('Backup & restore'), findsOneWidget);
     expect(find.text('Change PIN'), findsOneWidget);
     expect(find.text('Lock now'), findsOneWidget);
@@ -61,7 +61,7 @@ void main() {
     expect(find.text('Attachments'), findsOneWidget);
   });
 
-  testWidgets('toggling dark mode switch updates the provider', (tester) async {
+  testWidgets('selecting a theme segment updates the provider', (tester) async {
     final container = ProviderContainer();
     addTearDown(container.dispose);
 
@@ -73,11 +73,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(container.read(isDarkModeProvider), isTrue);
+    expect(container.read(themeModeProvider), ThemeMode.system);
 
-    await tester.tap(find.byType(Switch));
+    await tester.tap(find.text('Light'));
     await tester.pumpAndSettle();
 
+    expect(container.read(themeModeProvider), ThemeMode.light);
     expect(container.read(isDarkModeProvider), isFalse);
   });
 }

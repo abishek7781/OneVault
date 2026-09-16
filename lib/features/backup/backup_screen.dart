@@ -173,12 +173,14 @@ class _PassphraseDialog extends StatefulWidget {
 class _PassphraseDialogState extends State<_PassphraseDialog> {
   final _passphraseController = TextEditingController();
   final _confirmController = TextEditingController();
+  final _confirmFocusNode = FocusNode();
   String? _error;
 
   @override
   void dispose() {
     _passphraseController.dispose();
     _confirmController.dispose();
+    _confirmFocusNode.dispose();
     super.dispose();
   }
 
@@ -206,13 +208,30 @@ class _PassphraseDialogState extends State<_PassphraseDialog> {
             controller: _passphraseController,
             obscureText: true,
             decoration: const InputDecoration(labelText: 'Passphrase'),
+            textInputAction: widget.requireConfirmation
+                ? TextInputAction.next
+                : TextInputAction.done,
+            onEditingComplete: () {
+              if (widget.requireConfirmation) {
+                _confirmFocusNode.requestFocus();
+              } else {
+                FocusScope.of(context).unfocus();
+                _submit();
+              }
+            },
           ),
           if (widget.requireConfirmation) ...[
             const SizedBox(height: 12),
             TextField(
               controller: _confirmController,
+              focusNode: _confirmFocusNode,
               obscureText: true,
               decoration: const InputDecoration(labelText: 'Confirm passphrase'),
+              textInputAction: TextInputAction.done,
+              onEditingComplete: () {
+                FocusScope.of(context).unfocus();
+                _submit();
+              },
             ),
           ],
           if (_error != null) ...[

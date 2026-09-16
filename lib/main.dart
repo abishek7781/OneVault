@@ -14,13 +14,20 @@ void main() async {
   await NotificationService.instance.init();
 
   final settings = SettingsService.instance;
-  final isDarkMode = await settings.isDarkMode();
+  final themeMode = await settings.getThemeMode();
   final userName = await settings.getUserName();
+  final platformBrightness = WidgetsBinding.instance.platformDispatcher.platformBrightness;
+  final resolvedIsDark = switch (themeMode) {
+    ThemeMode.dark => true,
+    ThemeMode.light => false,
+    ThemeMode.system => platformBrightness == Brightness.dark,
+  };
 
   runApp(
     ProviderScope(
       overrides: [
-        isDarkModeProvider.overrideWith((ref) => isDarkMode),
+        themeModeProvider.overrideWith((ref) => themeMode),
+        isDarkModeProvider.overrideWith((ref) => resolvedIsDark),
         userNameProvider.overrideWith((ref) => userName),
       ],
       child: const VeyraApp(),
@@ -28,22 +35,51 @@ void main() async {
   );
 }
 
-class VeyraApp extends ConsumerWidget {
+class VeyraApp extends ConsumerStatefulWidget {
   const VeyraApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<VeyraApp> createState() => _VeyraAppState();
+}
+
+class _VeyraAppState extends ConsumerState<VeyraApp> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangePlatformBrightness() {
+    // Only the legacy `isDarkModeProvider` (still consumed by screens not
+    // yet migrated off glassmorphism) needs a manual nudge here —
+    // `MaterialApp.themeMode: ThemeMode.system` already reacts to OS
+    // appearance changes on its own.
+    final mode = ref.read(themeModeProvider);
+    if (mode != ThemeMode.system) return;
+    final isDark =
+        WidgetsBinding.instance.platformDispatcher.platformBrightness == Brightness.dark;
+    if (ref.read(isDarkModeProvider) != isDark) {
+      ref.read(isDarkModeProvider.notifier).state = isDark;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final unlocked = ref.watch(isUnlockedProvider);
-    final isDarkMode = ref.watch(isDarkModeProvider);
+    final themeMode = ref.watch(themeModeProvider);
 
     return MaterialApp(
-      title: 'Veyra',
+      title: 'OneVault',
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
-      // Follows the user's explicit Settings toggle, not system theme — see
-      // DECISIONS.md for why the glassmorphic screens use a fixed palette
-      // driven by the same toggle rather than ThemeMode.system.
-      themeMode: isDarkMode ? ThemeMode.dark : ThemeMode.light,
+      themeMode: themeMode,
       home: unlocked ? const HomeShell() : const LockScreen(),
     );
   }
