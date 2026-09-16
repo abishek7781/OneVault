@@ -3,7 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../data/database.dart';
+import '../../models/expiry_status.dart';
 import '../../providers/database_providers.dart';
+import 'document_category_labels.dart';
+import 'document_form_screen.dart';
 
 class DocumentListScreen extends ConsumerWidget {
   const DocumentListScreen({super.key});
@@ -26,15 +29,12 @@ class DocumentListScreen extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stack) => Center(child: Text('Error: $error')),
+        error: (error, _) => Center(child: Text('Error: $error')),
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          // Add/edit flow lands in Phase 4.
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Add document — coming in Phase 4')),
-          );
-        },
+        onPressed: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const DocumentFormScreen()),
+        ),
         child: const Icon(Icons.add),
       ),
     );
@@ -81,12 +81,25 @@ class _DocumentTile extends StatelessWidget {
     final subtitle = expiry == null
         ? 'No expiry date'
         : 'Expires ${DateFormat.yMMMd().format(expiry)}';
+    final status = expiryStatusOf(document);
 
     return ListTile(
-      leading: const Icon(Icons.description_outlined),
+      leading: Icon(Icons.description_outlined, color: _statusColor(context, status)),
       title: Text(document.title),
       subtitle: Text(subtitle),
-      trailing: Text(document.category.name),
+      trailing: Text(document.category.label),
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => DocumentFormScreen(documentId: document.id)),
+      ),
     );
+  }
+
+  Color? _statusColor(BuildContext context, ExpiryStatus status) {
+    final scheme = Theme.of(context).colorScheme;
+    return switch (status) {
+      ExpiryStatus.expired => scheme.error,
+      ExpiryStatus.expiringSoon => Colors.orange,
+      ExpiryStatus.ok || ExpiryStatus.noExpiry => null,
+    };
   }
 }

@@ -69,3 +69,38 @@ cause.
 
 Date:
 2026-09-16
+
+---
+
+Decision:
+Use `file_picker` for document attachments rather than `image_picker`.
+
+Reason:
+`file_picker` has solid support across all five target platforms
+(iOS/Android/macOS/Windows/Linux), including non-image files like PDFs,
+whereas `image_picker` is mobile-first with weaker desktop coverage. Picked
+files are copied into the app's private `attachments/` directory immediately
+so the stored path doesn't depend on an ephemeral picker cache location.
+
+Date:
+2026-09-16
+
+---
+
+Decision:
+Reminders use `AndroidScheduleMode.inexactAllowWhileIdle` rather than an
+exact alarm, and reminders do not currently survive an Android device
+reboot (no boot-time rescheduling receiver implemented).
+
+Reason:
+Exact alarms need the `SCHEDULE_EXACT_ALARM`/`USE_EXACT_ALARM` permission,
+which is disproportionate for a "days before expiry" reminder where being
+off by minutes/hours doesn't matter. Boot-survival rescheduling needs a
+`RECEIVE_BOOT_COMPLETED` receiver that re-reads all documents and
+re-schedules each one; that's a real feature, not a one-line permission
+add, so it's deferred rather than half-built. Tracked here so it isn't
+mistaken for an oversight — revisit if reminders reliably missing after
+a reboot becomes a real complaint.
+
+Date:
+2026-09-16

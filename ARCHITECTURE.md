@@ -8,8 +8,11 @@
 - `lib/providers/` — Riverpod providers exposing repositories and app state.
 - `lib/features/<feature>/` — one folder per feature (documents, dashboard,
   backup, ...), each with its own screens/widgets.
-- `lib/models/` — plain Dart models used outside the DB layer where Drift's
-  generated row classes aren't a good fit (e.g. UI-facing view models).
+- `lib/models/` — plain Dart models/logic used outside the DB layer where
+  Drift's generated row classes aren't a good fit (e.g. `expiry_status.dart`).
+- `lib/services/` — platform-facing services with side effects outside the
+  DB (e.g. `notification_service.dart`). Called from the feature/UI layer,
+  not from repositories — repositories stay data-only.
 
 ## State management
 
@@ -27,5 +30,9 @@ state of at-rest protection for these files.
 
 ## Notifications
 
-Local expiry reminders are planned via `flutter_local_notifications`
-(Phase 5) — not yet implemented.
+`NotificationService` (`lib/services/notification_service.dart`) wraps
+`flutter_local_notifications`. One reminder per document, scheduled for
+`reminderDaysBefore` days before `expiryDate` at 9am local time; it's
+(re)scheduled on save and cancelled on delete, from the document form
+screen. See [DECISIONS.md](DECISIONS.md) for the exact-alarm/reboot-survival
+trade-off.

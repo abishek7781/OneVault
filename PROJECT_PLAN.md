@@ -16,8 +16,8 @@ This file is the source of truth for progress. Status: `[ ]` not started,
 - [x] Phase 1 — Document database model (Drift schema)
 - [x] Phase 2 — Document repository (CRUD over Drift)
 - [x] Phase 3 — Document list UI (browse, empty state)
-- [ ] Phase 4 — Add/Edit document flow (form + file/image attach)
-- [ ] Phase 5 — Expiry logic & local notifications/reminders
+- [x] Phase 4 — Add/Edit document flow (form + file/image attach)
+- [x] Phase 5 — Expiry logic & local notifications/reminders
 - [ ] Phase 6 — Dashboard (upcoming/expired overview)
 - [ ] Phase 7 — Security hardening (encryption at rest, app lock)
 - [ ] Phase 8 — Backup & restore
