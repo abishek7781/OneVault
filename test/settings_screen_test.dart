@@ -30,6 +30,35 @@ void main() {
     expect(find.text('Backup & restore'), findsOneWidget);
     expect(find.text('Change PIN'), findsOneWidget);
     expect(find.text('Lock now'), findsOneWidget);
+
+    // The list is long enough that "User guide" starts below the fold.
+    await tester.drag(find.byType(ListView), const Offset(0, -600));
+    await tester.pumpAndSettle();
+    expect(find.text('User guide'), findsOneWidget);
+  });
+
+  testWidgets('tapping User guide opens the guide screen', (tester) async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: SettingsScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // The list is long enough that "User guide" starts below the fold.
+    await tester.drag(find.byType(ListView), const Offset(0, -600));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('User guide'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('User Guide'), findsOneWidget);
+    expect(find.text('Dashboard'), findsOneWidget);
+    expect(find.text('Attachments'), findsOneWidget);
   });
 
   testWidgets('toggling dark mode switch updates the provider', (tester) async {

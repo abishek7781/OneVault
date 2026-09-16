@@ -6,8 +6,10 @@ import '../../providers/settings_providers.dart';
 import '../../theme/app_background.dart';
 import '../../theme/glass_card.dart';
 import '../../theme/glass_theme.dart';
+import '../../theme/icon_badge.dart';
 import '../../theme/tap_depth.dart';
 import '../backup/backup_screen.dart';
+import 'user_guide_screen.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -93,12 +95,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               GlassCard(
                 child: Row(
                   children: [
-                    Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(shape: BoxShape.circle, color: colors.cardFill),
-                      child: Icon(Icons.person_outline, color: colors.text),
-                    ),
+                    IconBadge(icon: Icons.person_outline, color: colors.text, size: 48),
                     const SizedBox(width: 16),
                     Expanded(
                       child: Text(
@@ -117,12 +114,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 24),
+              _SectionLabel('Appearance', colors: colors),
+              const SizedBox(height: 8),
               GlassCard(
                 child: Row(
                   children: [
-                    Icon(
-                      isDark ? Icons.dark_mode_outlined : Icons.light_mode_outlined,
+                    IconBadge(
+                      icon: isDark ? Icons.dark_mode_outlined : Icons.light_mode_outlined,
                       color: colors.text,
                     ),
                     const SizedBox(width: 16),
@@ -139,7 +138,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 24),
+              _SectionLabel('Data & Security', colors: colors),
+              const SizedBox(height: 8),
               TapDepth(
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const BackupScreen()),
@@ -169,11 +170,47 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
               ),
               const SizedBox(height: 24),
+              _SectionLabel('Help', colors: colors),
+              const SizedBox(height: 8),
+              TapDepth(
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const UserGuideScreen()),
+                ),
+                child: _SettingsRow(
+                  icon: Icons.menu_book_outlined,
+                  label: 'User guide',
+                  colors: colors,
+                ),
+              ),
+              const SizedBox(height: 24),
               Center(
                 child: Text('Veyra · Version 1.0.0', style: TextStyle(color: colors.textMuted)),
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel(this.title, {required this.colors});
+
+  final String title;
+  final GlassColors colors;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4),
+      child: Text(
+        title.toUpperCase(),
+        style: TextStyle(
+          color: colors.textMuted,
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.8,
         ),
       ),
     );
@@ -192,7 +229,7 @@ class _SettingsRow extends StatelessWidget {
     return GlassCard(
       child: Row(
         children: [
-          Icon(icon, color: colors.text),
+          IconBadge(icon: icon, color: colors.text, size: 36),
           const SizedBox(width: 16),
           Expanded(child: Text(label, style: TextStyle(color: colors.text))),
           Icon(Icons.chevron_right, color: colors.textMuted),

@@ -346,3 +346,42 @@ don't render inline yet.
 
 Date:
 2026-09-17
+
+---
+
+Decision:
+`AttachmentPreviewScreen`'s failure state now distinguishes "file missing
+on disk" from "could not decrypt" instead of one generic "Could not open
+this file." message.
+
+Reason:
+A user reported "could not open the file" with no way to diagnose it
+further from outside the device. The two real causes have very different
+implications and next steps: a missing file (e.g. lost across a
+debug→release reinstall during this project's own testing, or removed
+outside the app) vs. a decrypt failure (most likely the data-encryption
+key changed under it — see the "restoring overwrites the key" caveat in
+BACKUP_FORMAT.md/SECURITY.md — e.g. from testing Restore backup with an
+unrelated or older backup). Surfacing which one occurred, in plain
+language, turns an unreproducible bug report into something the user (or
+a future debugging session) can actually act on.
+
+Date:
+2026-09-17
+
+---
+
+Decision:
+UI polish pass (category chips, icon badges, section labels, empty-state
+CTA buttons) reuses two new small shared widgets, `IconBadge` and
+`CategoryChip`, rather than repeating the circular-icon-container /
+rounded-pill styling inline at each call site.
+
+Reason:
+The same "circular tinted icon" treatment was already duplicated across
+the greeting card, settings profile row, and empty states before this
+pass: extracting it once avoids re-introducing that duplication as it
+spreads to document tiles, stat cards, and settings rows.
+
+Date:
+2026-09-17

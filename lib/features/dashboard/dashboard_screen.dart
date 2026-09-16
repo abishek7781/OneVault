@@ -10,6 +10,7 @@ import '../../theme/app_background.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/glass_card.dart';
 import '../../theme/glass_theme.dart';
+import '../../theme/icon_badge.dart';
 import '../../theme/tap_depth.dart';
 import '../documents/document_form_screen.dart';
 import '../documents/document_tile.dart';
@@ -30,7 +31,6 @@ class DashboardScreen extends ConsumerWidget {
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
-        title: const Text('Veyra'),
         backgroundColor: Colors.transparent,
         foregroundColor: colors.text,
         elevation: 0,
@@ -187,6 +187,7 @@ class _DashboardBody extends ConsumerWidget {
                 label: 'Expired',
                 count: expired.length,
                 color: Theme.of(context).colorScheme.error,
+                icon: Icons.error_outline,
               ),
             ),
             const SizedBox(width: 12),
@@ -195,6 +196,7 @@ class _DashboardBody extends ConsumerWidget {
                 label: 'Expiring soon',
                 count: expiringSoon.length,
                 color: AppTheme.warningColor,
+                icon: Icons.schedule_outlined,
               ),
             ),
             const SizedBox(width: 12),
@@ -203,6 +205,7 @@ class _DashboardBody extends ConsumerWidget {
                 label: 'Total',
                 count: documents.length,
                 color: Theme.of(context).colorScheme.primary,
+                icon: Icons.folder_outlined,
               ),
             ),
           ],
@@ -221,7 +224,7 @@ class _DashboardBody extends ConsumerWidget {
           )
         else ...[
           if (expired.isNotEmpty) ...[
-            const _SectionHeader('Expired'),
+            const _SectionHeader('Expired', icon: Icons.error_outline),
             const SizedBox(height: 8),
             GlassCard(
               padding: EdgeInsets.zero,
@@ -234,7 +237,7 @@ class _DashboardBody extends ConsumerWidget {
             const SizedBox(height: 16),
           ],
           if (expiringSoon.isNotEmpty) ...[
-            const _SectionHeader('Expiring soon'),
+            const _SectionHeader('Expiring soon', icon: Icons.schedule_outlined),
             const SizedBox(height: 8),
             GlassCard(
               padding: EdgeInsets.zero,
@@ -289,12 +292,7 @@ class _GreetingCard extends ConsumerWidget {
     return GlassCard(
       child: Row(
         children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: colors.cardFill),
-            child: Icon(Icons.wb_sunny_outlined, color: colors.text),
-          ),
+          IconBadge(icon: Icons.wb_sunny_outlined, color: colors.text, size: 48),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
@@ -344,11 +342,17 @@ class _QuickActions extends ConsumerWidget {
 }
 
 class _StatCard extends ConsumerWidget {
-  const _StatCard({required this.label, required this.count, required this.color});
+  const _StatCard({
+    required this.label,
+    required this.count,
+    required this.color,
+    required this.icon,
+  });
 
   final String label;
   final int count;
   final Color color;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -357,11 +361,13 @@ class _StatCard extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 4),
       child: Column(
         children: [
+          IconBadge(icon: icon, color: color, size: 32),
+          const SizedBox(height: 8),
           Text(
             '$count',
-            style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: color),
+            style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: color),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 2),
           Text(
             label,
             style: TextStyle(color: colors.text, fontSize: 12),
@@ -374,16 +380,28 @@ class _StatCard extends ConsumerWidget {
 }
 
 class _SectionHeader extends ConsumerWidget {
-  const _SectionHeader(this.title);
+  const _SectionHeader(this.title, {required this.icon});
 
   final String title;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = ref.watch(glassColorsProvider);
-    return Text(
-      title,
-      style: TextStyle(color: colors.text, fontSize: 16, fontWeight: FontWeight.w600),
+    return Row(
+      children: [
+        Icon(icon, size: 18, color: colors.text),
+        const SizedBox(width: 8),
+        Text(
+          title.toUpperCase(),
+          style: TextStyle(
+            color: colors.text,
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.8,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -397,7 +415,7 @@ class _EmptyDashboard extends ConsumerWidget {
     return GlassCard(
       child: Column(
         children: [
-          Icon(Icons.folder_open, size: 48, color: colors.text),
+          IconBadge(icon: Icons.folder_open, color: colors.text, size: 56),
           const SizedBox(height: 16),
           Text(
             'No documents yet',
@@ -405,9 +423,17 @@ class _EmptyDashboard extends ConsumerWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'Add a document from the Documents tab to see it here.',
+            'Add your first document to see it here.',
             style: TextStyle(color: colors.textMuted),
             textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const DocumentFormScreen()),
+            ),
+            icon: const Icon(Icons.add),
+            label: const Text('Add document'),
           ),
         ],
       ),

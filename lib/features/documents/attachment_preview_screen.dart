@@ -28,7 +28,7 @@ class _AttachmentPreviewScreenState extends ConsumerState<AttachmentPreviewScree
   static const _imageExtensions = {'.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp'};
 
   Uint8List? _bytes;
-  bool _failed = false;
+  String? _errorMessage;
 
   bool get _isImage => _imageExtensions.contains(p.extension(widget.fileName).toLowerCase());
 
@@ -39,13 +39,26 @@ class _AttachmentPreviewScreenState extends ConsumerState<AttachmentPreviewScree
   }
 
   Future<void> _load() async {
+    final file = File(widget.filePath);
+    if (!await file.exists()) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = 'This file is missing from the device. It may have been removed '
+            'outside the app, or lost in a reinstall.';
+      });
+      return;
+    }
+
     try {
-      final bytes = await CryptoService.instance.decryptFileBytes(File(widget.filePath));
+      final bytes = await CryptoService.instance.decryptFileBytes(file);
       if (!mounted) return;
       setState(() => _bytes = bytes);
     } catch (_) {
       if (!mounted) return;
-      setState(() => _failed = true);
+      setState(() {
+        _errorMessage = 'This file could not be decrypted. If you restored a different '
+            'backup since it was added, its encryption key may no longer match.';
+      });
     }
   }
 
@@ -69,8 +82,9 @@ class _AttachmentPreviewScreenState extends ConsumerState<AttachmentPreviewScree
   }
 
   Widget _buildContent(GlassColors colors) {
-    if (_failed) {
-      return _message(colors, Icons.error_outline, 'Could not open this file.');
+    final errorMessage = _errorMessage;
+    if (errorMessage != null) {
+      return _message(colors, Icons.error_outline, errorMessage);
     }
     final bytes = _bytes;
     if (bytes == null) {

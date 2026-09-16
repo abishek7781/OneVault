@@ -5,6 +5,7 @@ import '../../providers/database_providers.dart';
 import '../../theme/app_background.dart';
 import '../../theme/glass_card.dart';
 import '../../theme/glass_theme.dart';
+import '../../theme/icon_badge.dart';
 import 'document_form_screen.dart';
 import 'document_tile.dart';
 
@@ -79,7 +80,7 @@ class _EmptyState extends ConsumerWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.folder_open, size: 48, color: colors.text),
+              IconBadge(icon: Icons.folder_open, color: colors.text, size: 56),
               const SizedBox(height: 16),
               Text(
                 'No documents yet',

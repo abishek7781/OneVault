@@ -55,3 +55,13 @@
 - Document form: multi-file picker ("Add files"), each attachment removable individually, tap-to-preview from within the form too — all reconciled against the DB only on Save
 - `BackupService` format v2: `attachments` (list) replaces the single `attachment` field; v1 backups still import correctly (read-compat); restoring a document that already exists replaces its attachments instead of duplicating them
 - Tests: repository attachment CRUD + delete-cleans-up-files, backup multi-attachment round-trip, repeated-restore-doesn't-duplicate, and legacy v1-backup import
+
+### Fixed
+- `AttachmentPreviewScreen`'s generic "Could not open this file." message now distinguishes a missing file from a decryption failure (likely key mismatch after restoring a different backup), so a real failure is actually diagnosable instead of a dead end
+
+### Added (Polish, user guide, dashboard cleanup)
+- `IconBadge`/`CategoryChip`: new shared components (circular tinted icon, rounded-pill label), applied to document tiles (category chip + status-colored icon badge, per-category icons), dashboard stat cards (icons) and section headers (icon + eyebrow style), settings rows, and empty states
+- Empty states (Dashboard, Documents) now include a CTA button, not just text
+- Settings screen grouped into labeled sections (Appearance / Data & Security / Help)
+- New `UserGuideScreen`, linked from Settings — static in-app help covering Dashboard, Documents, viewing/editing, attachments, reminders, security, backup, and appearance
+- Dashboard `AppBar` no longer shows a "Veyra" title — the greeting card already serves that role

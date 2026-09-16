@@ -18,7 +18,8 @@
   is create/edit only, reached from the view screen's pencil icon or the
   "Add document" action. `documents/attachment_row.dart` and
   `documents/attachment_preview_screen.dart` are shared by both the view
-  and edit screens.
+  and edit screens. `settings/user_guide_screen.dart` is a static in-app
+  help screen, linked from Settings.
 - `lib/models/` — plain Dart models/logic used outside the DB layer where
   Drift's generated row classes aren't a good fit (e.g. `expiry_status.dart`).
 - `lib/theme/` — visual design system: `app_theme.dart` (seed color, status
@@ -28,8 +29,9 @@
   `app_background.dart` / `glass_card.dart` / `glass_input.dart` (the
   glassmorphic building blocks, all `ConsumerWidget`s reading
   `glassColorsProvider`), `tap_depth.dart` (press-down depth feedback),
-  `status_colors.dart` (`ExpiryStatus` → color). See
-  [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
+  `icon_badge.dart` / `category_chip.dart` (small shared building blocks —
+  circular tinted icon, rounded-pill label), `status_colors.dart`
+  (`ExpiryStatus` → color). See [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 - `lib/services/` — platform-facing services: `notification_service.dart`
   (local reminders), `app_lock_service.dart` (PIN/biometric gate), and
   `settings_service.dart` (display name + dark/light preference) are called

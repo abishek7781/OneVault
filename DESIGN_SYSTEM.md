@@ -59,6 +59,21 @@ semi-transparent cards.
   risk without much payoff, and they already track `isDarkModeProvider` via
   `MaterialApp.themeMode`.
 
+## Recurring components
+
+- `theme/icon_badge.dart` (`IconBadge`) — the circular tinted-icon
+  container used for the dashboard greeting, document tile leading icons,
+  stat cards, settings rows, and empty states. One widget instead of
+  re-writing the same `Container(shape: BoxShape.circle, ...)` at each
+  call site.
+- `theme/category_chip.dart` (`CategoryChip`) — the rounded-pill label used
+  for a document's category (replaces plain trailing text on document
+  tiles) for a bit more visual structure in list rows.
+- Section headers use an "eyebrow" style: small icon + uppercase,
+  letter-spaced label (dashboard's Expired/Expiring soon sections,
+  Settings' Appearance/Data & Security/Help groupings) rather than a plain
+  heading — a common pattern for separating a screen into scannable groups.
+
 ## Depth / "3D"
 
 No 3D rendering engine or model assets — see DECISIONS.md for why. Instead:
@@ -95,4 +110,6 @@ be indirection without payoff.
   document" action, stat cards, expired/expiring sections) — Backup and
   Settings are deliberately not surfaced there; they're reached from the
   Settings tab / the bell icon opens an in-app notifications sheet, not a
-  settings shortcut.
+  settings shortcut. No app-name title in its `AppBar` either — the
+  greeting card already serves that role, so a redundant "Veyra" heading
+  above it was cut.
