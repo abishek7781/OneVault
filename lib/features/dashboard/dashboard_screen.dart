@@ -5,10 +5,11 @@ import 'package:intl/intl.dart';
 import '../../data/database.dart';
 import '../../models/expiry_status.dart';
 import '../../providers/database_providers.dart';
-import '../../providers/home_tab_provider.dart';
+import '../../providers/settings_providers.dart';
 import '../../theme/app_background.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/glass_card.dart';
+import '../../theme/glass_theme.dart';
 import '../../theme/tap_depth.dart';
 import '../documents/document_form_screen.dart';
 import '../documents/document_tile.dart';
@@ -19,25 +20,132 @@ class DashboardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final documentsAsync = ref.watch(documentListProvider);
+    final colors = ref.watch(glassColorsProvider);
+    final documents = documentsAsync.valueOrNull ?? const <Document>[];
+    final needsAttention = documents.where((doc) {
+      final status = expiryStatusOf(doc);
+      return status == ExpiryStatus.expired || status == ExpiryStatus.expiringSoon;
+    }).toList();
 
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
         title: const Text('Veyra'),
         backgroundColor: Colors.transparent,
-        foregroundColor: Colors.white,
+        foregroundColor: colors.text,
         elevation: 0,
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: _NotificationBell(
+              documents: needsAttention,
+              onTap: () => _showNotifications(context, colors, needsAttention),
+            ),
+          ),
+        ],
       ),
       body: AppBackground(
         child: SafeArea(
           child: documentsAsync.when(
             data: (documents) => _DashboardBody(documents: documents),
-            loading: () => const Center(child: CircularProgressIndicator()),
+            loading: () => Center(child: CircularProgressIndicator(color: colors.text)),
             error: (error, _) => Center(
-              child: Text('Error: $error', style: const TextStyle(color: Colors.white)),
+              child: Text('Error: $error', style: TextStyle(color: colors.text)),
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+void _showNotifications(BuildContext context, GlassColors colors, List<Document> items) {
+  showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: Colors.transparent,
+    isScrollControlled: true,
+    builder: (context) {
+      return SafeArea(
+        child: Container(
+          margin: const EdgeInsets.all(12),
+          constraints: const BoxConstraints(maxHeight: 480),
+          decoration: BoxDecoration(
+            gradient: colors.gradient,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: colors.cardBorder),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.notifications, color: colors.text),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Notifications',
+                      style: TextStyle(
+                        color: colors.text,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                if (items.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 24),
+                    child: Text(
+                      'No notifications right now.',
+                      style: TextStyle(color: colors.textMuted),
+                    ),
+                  )
+                else
+                  Flexible(
+                    child: ListView(
+                      shrinkWrap: true,
+                      children: [
+                        for (final doc in items) DocumentTile(doc, onGlass: true),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}
+
+class _NotificationBell extends StatelessWidget {
+  const _NotificationBell({required this.documents, required this.onTap});
+
+  final List<Document> documents;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      onPressed: onTap,
+      icon: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          const Icon(Icons.notifications_outlined),
+          if (documents.isNotEmpty)
+            Positioned(
+              right: -2,
+              top: -2,
+              child: Container(
+                width: 10,
+                height: 10,
+                decoration: const BoxDecoration(color: Colors.redAccent, shape: BoxShape.circle),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -50,6 +158,7 @@ class _DashboardBody extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final colors = ref.watch(glassColorsProvider);
     final expired = <Document>[];
     final expiringSoon = <Document>[];
     for (final doc in documents) {
@@ -102,9 +211,12 @@ class _DashboardBody extends ConsumerWidget {
         if (documents.isEmpty)
           const _EmptyDashboard()
         else if (expired.isEmpty && expiringSoon.isEmpty)
-          const GlassCard(
+          GlassCard(
             child: Center(
-              child: Text('Nothing expiring soon. You\'re all caught up.'),
+              child: Text(
+                'Nothing expiring soon. You\'re all caught up.',
+                style: TextStyle(color: colors.text),
+              ),
             ),
           )
         else ...[
@@ -115,7 +227,7 @@ class _DashboardBody extends ConsumerWidget {
               padding: EdgeInsets.zero,
               child: Column(
                 children: [
-                  for (final doc in expired) DocumentTile(doc, light: true),
+                  for (final doc in expired) DocumentTile(doc, onGlass: true),
                 ],
               ),
             ),
@@ -128,7 +240,7 @@ class _DashboardBody extends ConsumerWidget {
               padding: EdgeInsets.zero,
               child: Column(
                 children: [
-                  for (final doc in expiringSoon) DocumentTile(doc, light: true),
+                  for (final doc in expiringSoon) DocumentTile(doc, onGlass: true),
                 ],
               ),
             ),
@@ -139,7 +251,7 @@ class _DashboardBody extends ConsumerWidget {
   }
 }
 
-class _GreetingCard extends StatelessWidget {
+class _GreetingCard extends ConsumerWidget {
   const _GreetingCard({
     required this.documents,
     required this.expired,
@@ -169,18 +281,19 @@ class _GreetingCard extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = ref.watch(glassColorsProvider);
+    final name = ref.watch(userNameProvider);
+    final greeting = name == null || name.trim().isEmpty ? _greeting : '$_greeting, ${name.trim()}';
+
     return GlassCard(
       child: Row(
         children: [
           Container(
             width: 48,
             height: 48,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: Colors.white.withValues(alpha: 0.2),
-            ),
-            child: const Icon(Icons.wb_sunny_outlined, color: Colors.white),
+            decoration: BoxDecoration(shape: BoxShape.circle, color: colors.cardFill),
+            child: Icon(Icons.wb_sunny_outlined, color: colors.text),
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -188,20 +301,16 @@ class _GreetingCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  _greeting,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  greeting,
+                  style: TextStyle(color: colors.text, fontSize: 20, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   DateFormat.yMMMMEEEEd().format(DateTime.now()),
-                  style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 12),
+                  style: TextStyle(color: colors.textMuted, fontSize: 12),
                 ),
                 const SizedBox(height: 8),
-                Text(_summary, style: const TextStyle(color: Colors.white)),
+                Text(_summary, style: TextStyle(color: colors.text)),
               ],
             ),
           ),
@@ -214,47 +323,27 @@ class _GreetingCard extends StatelessWidget {
 class _QuickActions extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Row(
-      children: [
-        Expanded(
-          child: TapDepth(
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const DocumentFormScreen()),
-            ),
-            child: const GlassCard(
-              padding: EdgeInsets.symmetric(vertical: 14),
-              child: Column(
-                children: [
-                  Icon(Icons.add_circle_outline, color: Colors.white),
-                  SizedBox(height: 6),
-                  Text('Add document', style: TextStyle(color: Colors.white)),
-                ],
-              ),
-            ),
-          ),
+    final colors = ref.watch(glassColorsProvider);
+    return TapDepth(
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const DocumentFormScreen()),
+      ),
+      child: GlassCard(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.add_circle_outline, color: colors.text),
+            const SizedBox(width: 8),
+            Text('Add document', style: TextStyle(color: colors.text)),
+          ],
         ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: TapDepth(
-            onTap: () => ref.read(homeTabIndexProvider.notifier).state = 2,
-            child: const GlassCard(
-              padding: EdgeInsets.symmetric(vertical: 14),
-              child: Column(
-                children: [
-                  Icon(Icons.backup_outlined, color: Colors.white),
-                  SizedBox(height: 6),
-                  Text('Back up', style: TextStyle(color: Colors.white)),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }
 
-class _StatCard extends StatelessWidget {
+class _StatCard extends ConsumerWidget {
   const _StatCard({required this.label, required this.count, required this.color});
 
   final String label;
@@ -262,7 +351,8 @@ class _StatCard extends StatelessWidget {
   final Color color;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = ref.watch(glassColorsProvider);
     return GlassCard(
       padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 4),
       child: Column(
@@ -274,7 +364,7 @@ class _StatCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             label,
-            style: const TextStyle(color: Colors.white, fontSize: 12),
+            style: TextStyle(color: colors.text, fontSize: 12),
             textAlign: TextAlign.center,
           ),
         ],
@@ -283,38 +373,40 @@ class _StatCard extends StatelessWidget {
   }
 }
 
-class _SectionHeader extends StatelessWidget {
+class _SectionHeader extends ConsumerWidget {
   const _SectionHeader(this.title);
 
   final String title;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = ref.watch(glassColorsProvider);
     return Text(
       title,
-      style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600),
+      style: TextStyle(color: colors.text, fontSize: 16, fontWeight: FontWeight.w600),
     );
   }
 }
 
-class _EmptyDashboard extends StatelessWidget {
+class _EmptyDashboard extends ConsumerWidget {
   const _EmptyDashboard();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = ref.watch(glassColorsProvider);
     return GlassCard(
       child: Column(
         children: [
-          const Icon(Icons.folder_open, size: 48, color: Colors.white),
+          Icon(Icons.folder_open, size: 48, color: colors.text),
           const SizedBox(height: 16),
-          const Text(
+          Text(
             'No documents yet',
-            style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600),
+            style: TextStyle(color: colors.text, fontSize: 16, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 8),
           Text(
             'Add a document from the Documents tab to see it here.',
-            style: TextStyle(color: Colors.white.withValues(alpha: 0.8)),
+            style: TextStyle(color: colors.textMuted),
             textAlign: TextAlign.center,
           ),
         ],

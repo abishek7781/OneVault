@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../providers/database_providers.dart';
 import '../../theme/app_background.dart';
 import '../../theme/glass_card.dart';
+import '../../theme/glass_theme.dart';
 import 'document_form_screen.dart';
 import 'document_tile.dart';
 
@@ -13,13 +14,14 @@ class DocumentListScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final documentsAsync = ref.watch(documentListProvider);
+    final colors = ref.watch(glassColorsProvider);
 
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
         title: const Text('Documents'),
         backgroundColor: Colors.transparent,
-        foregroundColor: Colors.white,
+        foregroundColor: colors.text,
         elevation: 0,
       ),
       body: AppBackground(
@@ -37,9 +39,9 @@ class DocumentListScreen extends ConsumerWidget {
                     child: Column(
                       children: [
                         for (var i = 0; i < documents.length; i++) ...[
-                          DocumentTile(documents[i], light: true),
+                          DocumentTile(documents[i], onGlass: true),
                           if (i != documents.length - 1)
-                            const Divider(height: 1, color: Colors.white24, indent: 16, endIndent: 16),
+                            Divider(height: 1, color: colors.cardBorder, indent: 16, endIndent: 16),
                         ],
                       ],
                     ),
@@ -47,9 +49,9 @@ class DocumentListScreen extends ConsumerWidget {
                 ],
               );
             },
-            loading: () => const Center(child: CircularProgressIndicator(color: Colors.white)),
+            loading: () => Center(child: CircularProgressIndicator(color: colors.text)),
             error: (error, _) => Center(
-              child: Text('Error: $error', style: const TextStyle(color: Colors.white)),
+              child: Text('Error: $error', style: TextStyle(color: colors.text)),
             ),
           ),
         ),
@@ -64,11 +66,12 @@ class DocumentListScreen extends ConsumerWidget {
   }
 }
 
-class _EmptyState extends StatelessWidget {
+class _EmptyState extends ConsumerWidget {
   const _EmptyState();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = ref.watch(glassColorsProvider);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -76,17 +79,17 @@ class _EmptyState extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.folder_open, size: 48, color: Colors.white),
+              Icon(Icons.folder_open, size: 48, color: colors.text),
               const SizedBox(height: 16),
-              const Text(
+              Text(
                 'No documents yet',
-                style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600),
+                style: TextStyle(color: colors.text, fontSize: 16, fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 8),
               Text(
                 'Tap + to add your first document.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.white.withValues(alpha: 0.8)),
+                style: TextStyle(color: colors.textMuted),
               ),
             ],
           ),

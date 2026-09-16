@@ -30,7 +30,7 @@
 
 ### Added
 - Glassmorphism visual redesign: fixed dark gradient backdrop (`AppBackground`) + frosted `GlassCard`, applied to Dashboard, Documents list, document form, Backup, and the PIN lock screen
-- Dashboard: time-based greeting card ("Good morning/afternoon/evening") with a status summary, quick actions (Add document, Back up)
+- Dashboard: time-based greeting card ("Good morning/afternoon/evening") with a status summary, quick action (Add document)
 - `TapDepth`: press-down scale on tappable glass cards for tactile "depth" feedback (see DECISIONS.md for why this isn't a 3D rendering package)
 - PIN lock screen redesigned into a centered glass card with spaced/dotted PIN fields
 - `homeTabIndexProvider`: lifted `HomeShell`'s tab index into Riverpod so other screens (e.g. dashboard quick actions) can switch tabs
@@ -38,3 +38,11 @@
 ### Fixed
 - Caught and fixed a contrast bug before it shipped: a theme-derived gradient/tint would have made white glass-card text unreadable in some light/dark-mode × screen-position combinations (Material 3 inverts which tones are "light" between themes) — switched to fixed, non-adaptive colors for the glassmorphic layer
 - Fixed a `ListTile`-inside-`GlassCard` Flutter warning (ink splashes hidden behind an intermediate decorated box) by correcting the Material/decoration nesting order in `GlassCard`
+
+### Added (Settings, real theme toggle, notifications)
+- PIN setup now also asks for a display name (`SettingsService`, stored via `flutter_secure_storage`); Dashboard greeting uses it ("Good morning, Abishek")
+- New Settings tab (`SettingsScreen`), replacing the standalone Backup tab: profile (name, editable), **Dark mode toggle** (real light/dark glass palettes — see DECISIONS.md), Backup & restore (now reached from here), Change PIN (verify-then-set flow), Lock now, app version
+- `GlassColors`/`glassColorsProvider`: two fixed light/dark palettes driving every glass screen plus `MaterialApp.themeMode`, replacing the single fixed dark-only palette from the first glassmorphism pass
+- Dashboard: removed the Backup quick action (dashboard is now document-only, per request); added a notification bell (top-right) opening an in-app sheet of expired/expiring-soon documents, with a red-dot badge when non-empty
+- `homeTabIndexProvider`-driven `HomeShell` now has 3 tabs: Dashboard, Documents, Settings
+- Tests: `SettingsService` (name/dark-mode persistence), `SettingsScreen` (rows present, toggle updates state), updated `lock_screen_test.dart` for the name field and new setup copy

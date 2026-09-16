@@ -8,6 +8,7 @@ import '../../providers/backup_providers.dart';
 import '../../services/backup_service.dart';
 import '../../theme/app_background.dart';
 import '../../theme/glass_card.dart';
+import '../../theme/glass_theme.dart';
 import '../../theme/tap_depth.dart';
 
 class BackupScreen extends ConsumerStatefulWidget {
@@ -78,12 +79,13 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = ref.watch(glassColorsProvider);
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
         title: const Text('Backup'),
         backgroundColor: Colors.transparent,
-        foregroundColor: Colors.white,
+        foregroundColor: colors.text,
         elevation: 0,
       ),
       body: AppBackground(
@@ -96,7 +98,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                   'Backups are protected by a passphrase you choose. Everything '
                   'sensitive stays encrypted — the passphrase never leaves this '
                   'device and isn\'t stored anywhere.',
-                  style: TextStyle(color: Colors.white.withValues(alpha: 0.9)),
+                  style: TextStyle(color: colors.text),
                 ),
               ),
               const SizedBox(height: 16),
@@ -105,16 +107,16 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                 child: GlassCard(
                   child: Row(
                     children: [
-                      const Icon(Icons.upload_outlined, color: Colors.white),
+                      Icon(Icons.upload_outlined, color: colors.text),
                       const SizedBox(width: 16),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('Create backup', style: TextStyle(color: Colors.white)),
+                            Text('Create backup', style: TextStyle(color: colors.text)),
                             Text(
                               'Saves all documents to a local backup file',
-                              style: TextStyle(color: Colors.white.withValues(alpha: 0.75)),
+                              style: TextStyle(color: colors.textMuted),
                             ),
                           ],
                         ),
@@ -129,16 +131,16 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                 child: GlassCard(
                   child: Row(
                     children: [
-                      const Icon(Icons.download_outlined, color: Colors.white),
+                      Icon(Icons.download_outlined, color: colors.text),
                       const SizedBox(width: 16),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('Restore backup', style: TextStyle(color: Colors.white)),
+                            Text('Restore backup', style: TextStyle(color: colors.text)),
                             Text(
                               'Import documents from a backup file',
-                              style: TextStyle(color: Colors.white.withValues(alpha: 0.75)),
+                              style: TextStyle(color: colors.textMuted),
                             ),
                           ],
                         ),
@@ -149,7 +151,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
               ),
               if (_busy) ...[
                 const SizedBox(height: 24),
-                const Center(child: CircularProgressIndicator(color: Colors.white)),
+                Center(child: CircularProgressIndicator(color: colors.text)),
               ],
             ],
           ),

@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../providers/lock_providers.dart';
+import '../../providers/settings_providers.dart';
 import '../../theme/app_background.dart';
 import '../../theme/glass_card.dart';
 import '../../theme/glass_input.dart';
+import '../../theme/glass_theme.dart';
 
-/// Gates the app behind a PIN (first launch: set one up), with biometric
-/// unlock offered as a shortcut where the device supports it.
+/// Gates the app behind a PIN (first launch: set one up, along with a
+/// display name), with biometric unlock offered as a shortcut where the
+/// device supports it.
 class LockScreen extends ConsumerStatefulWidget {
   const LockScreen({super.key});
 
@@ -16,6 +19,7 @@ class LockScreen extends ConsumerStatefulWidget {
 }
 
 class _LockScreenState extends ConsumerState<LockScreen> {
+  final _nameController = TextEditingController();
   final _pinController = TextEditingController();
   final _confirmController = TextEditingController();
 
@@ -52,8 +56,13 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   }
 
   Future<void> _submitSetup() async {
+    final name = _nameController.text.trim();
     final pin = _pinController.text.trim();
     final confirm = _confirmController.text.trim();
+    if (name.isEmpty) {
+      setState(() => _error = 'Please tell us your name');
+      return;
+    }
     if (pin.length < 4) {
       setState(() => _error = 'PIN must be at least 4 digits');
       return;
@@ -66,6 +75,8 @@ class _LockScreenState extends ConsumerState<LockScreen> {
       _busy = true;
       _error = null;
     });
+    await ref.read(settingsServiceProvider).setUserName(name);
+    ref.read(userNameProvider.notifier).state = name;
     await ref.read(appLockServiceProvider).setPin(pin);
     _unlock();
   }
@@ -93,6 +104,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
 
   @override
   void dispose() {
+    _nameController.dispose();
     _pinController.dispose();
     _confirmController.dispose();
     super.dispose();
@@ -100,10 +112,12 @@ class _LockScreenState extends ConsumerState<LockScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = ref.watch(glassColorsProvider);
+
     if (_hasPin == null) {
-      return const Scaffold(
+      return Scaffold(
         body: AppBackground(
-          child: Center(child: CircularProgressIndicator(color: Colors.white)),
+          child: Center(child: CircularProgressIndicator(color: colors.text)),
         ),
       );
     }
@@ -126,17 +140,14 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                       Container(
                         width: 64,
                         height: 64,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Colors.white.withValues(alpha: 0.2),
-                        ),
-                        child: const Icon(Icons.lock_outline, size: 32, color: Colors.white),
+                        decoration: BoxDecoration(shape: BoxShape.circle, color: colors.cardFill),
+                        child: Icon(Icons.lock_outline, size: 32, color: colors.text),
                       ),
                       const SizedBox(height: 20),
                       Text(
-                        isSetup ? 'Set up a PIN' : 'Enter your PIN',
-                        style: const TextStyle(
-                          color: Colors.white,
+                        isSetup ? 'Welcome to Veyra' : 'Enter your PIN',
+                        style: TextStyle(
+                          color: colors.text,
                           fontSize: 22,
                           fontWeight: FontWeight.bold,
                         ),
@@ -144,24 +155,28 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                       if (isSetup) ...[
                         const SizedBox(height: 8),
                         Text(
-                          'This protects your documents if this device is lost or unlocked.',
+                          'Set up your name and a PIN to protect your documents if this '
+                          'device is lost or unlocked.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: Colors.white.withValues(alpha: 0.8)),
+                          style: TextStyle(color: colors.textMuted),
+                        ),
+                        const SizedBox(height: 20),
+                        TextField(
+                          controller: _nameController,
+                          textCapitalization: TextCapitalization.words,
+                          style: glassInputTextStyle(colors),
+                          decoration: glassInputDecoration('Your name', colors),
                         ),
                       ],
-                      const SizedBox(height: 28),
+                      const SizedBox(height: 20),
                       TextField(
                         controller: _pinController,
                         obscureText: true,
                         obscuringCharacter: '●',
                         keyboardType: TextInputType.number,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 24,
-                          letterSpacing: 8,
-                        ),
-                        decoration: glassInputDecoration('PIN'),
+                        style: glassInputTextStyle(colors).copyWith(fontSize: 24, letterSpacing: 8),
+                        decoration: glassInputDecoration('PIN', colors),
                       ),
                       if (isSetup) ...[
                         const SizedBox(height: 16),
@@ -171,12 +186,9 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                           obscuringCharacter: '●',
                           keyboardType: TextInputType.number,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 24,
-                            letterSpacing: 8,
-                          ),
-                          decoration: glassInputDecoration('Confirm PIN'),
+                          style:
+                              glassInputTextStyle(colors).copyWith(fontSize: 24, letterSpacing: 8),
+                          decoration: glassInputDecoration('Confirm PIN', colors),
                         ),
                       ],
                       if (_error != null) ...[
@@ -191,18 +203,15 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                           style: FilledButton.styleFrom(
                             padding: const EdgeInsets.symmetric(vertical: 14),
                           ),
-                          child: Text(isSetup ? 'Set PIN' : 'Unlock'),
+                          child: Text(isSetup ? 'Get started' : 'Unlock'),
                         ),
                       ),
                       if (!isSetup && _biometricsAvailable) ...[
                         const SizedBox(height: 12),
                         TextButton.icon(
                           onPressed: _tryBiometricUnlock,
-                          icon: const Icon(Icons.fingerprint, color: Colors.white),
-                          label: const Text(
-                            'Use biometrics',
-                            style: TextStyle(color: Colors.white),
-                          ),
+                          icon: Icon(Icons.fingerprint, color: colors.text),
+                          label: Text('Use biometrics', style: TextStyle(color: colors.text)),
                         ),
                       ],
                     ],

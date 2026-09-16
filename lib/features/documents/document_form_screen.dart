@@ -16,6 +16,7 @@ import '../../services/crypto_service.dart';
 import '../../theme/app_background.dart';
 import '../../theme/glass_card.dart';
 import '../../theme/glass_input.dart';
+import '../../theme/glass_theme.dart';
 import 'document_category_labels.dart';
 
 /// Add/edit form for a single document. Pass [documentId] to edit an
@@ -170,12 +171,13 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = ref.watch(glassColorsProvider);
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
         title: Text(widget.isEditing ? 'Edit Document' : 'Add Document'),
         backgroundColor: Colors.transparent,
-        foregroundColor: Colors.white,
+        foregroundColor: colors.text,
         elevation: 0,
         actions: [
           if (widget.isEditing)
@@ -185,7 +187,7 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
       body: AppBackground(
         child: SafeArea(
           child: _loading
-              ? const Center(child: CircularProgressIndicator(color: Colors.white))
+              ? Center(child: CircularProgressIndicator(color: colors.text))
               : Form(
                   key: _formKey,
                   child: ListView(
@@ -196,8 +198,8 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
                           children: [
                             TextFormField(
                               controller: _titleController,
-                              style: glassInputTextStyle,
-                              decoration: glassInputDecoration('Title'),
+                              style: glassInputTextStyle(colors),
+                              decoration: glassInputDecoration('Title', colors),
                               validator: (value) => (value == null || value.trim().isEmpty)
                                   ? 'Title is required'
                                   : null,
@@ -205,9 +207,9 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
                             const SizedBox(height: 16),
                             DropdownButtonFormField<DocumentCategory>(
                               initialValue: _category,
-                              style: glassInputTextStyle,
+                              style: glassInputTextStyle(colors),
                               dropdownColor: const Color(0xFF2A4B7C),
-                              decoration: glassInputDecoration('Category'),
+                              decoration: glassInputDecoration('Category', colors),
                               items: [
                                 for (final category in DocumentCategory.values)
                                   DropdownMenuItem(
@@ -222,58 +224,58 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
                             const SizedBox(height: 16),
                             TextFormField(
                               controller: _documentNumberController,
-                              style: glassInputTextStyle,
-                              decoration: glassInputDecoration('Document number (optional)'),
+                              style: glassInputTextStyle(colors),
+                              decoration: glassInputDecoration('Document number (optional)', colors),
                             ),
                             const SizedBox(height: 8),
                             _DatePickerTile(
                               label: 'Issue date',
                               date: _issueDate,
+                              colors: colors,
                               onTap: () => _pickDate(isIssueDate: true),
                               onClear: () => setState(() => _issueDate = null),
                             ),
                             _DatePickerTile(
                               label: 'Expiry date',
                               date: _expiryDate,
+                              colors: colors,
                               onTap: () => _pickDate(isIssueDate: false),
                               onClear: () => setState(() => _expiryDate = null),
                             ),
                             const SizedBox(height: 8),
                             TextFormField(
                               controller: _reminderDaysController,
-                              style: glassInputTextStyle,
-                              decoration: glassInputDecoration('Remind me (days before expiry)'),
+                              style: glassInputTextStyle(colors),
+                              decoration:
+                                  glassInputDecoration('Remind me (days before expiry)', colors),
                               keyboardType: TextInputType.number,
                             ),
                             const SizedBox(height: 16),
                             TextFormField(
                               controller: _notesController,
-                              style: glassInputTextStyle,
-                              decoration: glassInputDecoration('Notes (optional)'),
+                              style: glassInputTextStyle(colors),
+                              decoration: glassInputDecoration('Notes (optional)', colors),
                               maxLines: 3,
                             ),
                             const SizedBox(height: 8),
                             ListTile(
                               contentPadding: EdgeInsets.zero,
-                              leading: const Icon(Icons.attach_file, color: Colors.white),
+                              leading: Icon(Icons.attach_file, color: colors.text),
                               title: Text(
                                 _filePath == null ? 'No file attached' : p.basename(_filePath!),
-                                style: const TextStyle(color: Colors.white),
+                                style: TextStyle(color: colors.text),
                               ),
                               trailing: Wrap(
                                 spacing: 4,
                                 children: [
                                   if (_filePath != null)
                                     IconButton(
-                                      icon: const Icon(Icons.close, color: Colors.white),
+                                      icon: Icon(Icons.close, color: colors.text),
                                       onPressed: () => setState(() => _filePath = null),
                                     ),
                                   TextButton(
                                     onPressed: _pickFile,
-                                    child: const Text(
-                                      'Attach',
-                                      style: TextStyle(color: Colors.white),
-                                    ),
+                                    child: Text('Attach', style: TextStyle(color: colors.text)),
                                   ),
                                 ],
                               ),
@@ -296,12 +298,14 @@ class _DatePickerTile extends StatelessWidget {
   const _DatePickerTile({
     required this.label,
     required this.date,
+    required this.colors,
     required this.onTap,
     required this.onClear,
   });
 
   final String label;
   final DateTime? date;
+  final GlassColors colors;
   final VoidCallback onTap;
   final VoidCallback onClear;
 
@@ -309,15 +313,15 @@ class _DatePickerTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      title: Text(label, style: const TextStyle(color: Colors.white)),
+      title: Text(label, style: TextStyle(color: colors.text)),
       subtitle: Text(
         date == null ? 'Not set' : DateFormat.yMMMd().format(date!),
-        style: TextStyle(color: Colors.white.withValues(alpha: 0.8)),
+        style: TextStyle(color: colors.textMuted),
       ),
       trailing: date == null
-          ? const Icon(Icons.chevron_right, color: Colors.white)
+          ? Icon(Icons.chevron_right, color: colors.text)
           : IconButton(
-              icon: const Icon(Icons.close, color: Colors.white),
+              icon: Icon(Icons.close, color: colors.text),
               onPressed: onClear,
             ),
       onTap: onTap,

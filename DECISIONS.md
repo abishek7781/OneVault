@@ -242,3 +242,48 @@ pickers) still fully respect `ThemeMode.system`.
 
 Date:
 2026-09-17
+
+---
+
+Decision:
+Added a real dark/light toggle (Settings → Dark mode) by defining *two*
+fixed `GlassColors` sets (`.dark`, `.light`) rather than reintroducing
+`ColorScheme`-derived glass colors, and switched `MaterialApp.themeMode`
+to follow the same explicit toggle instead of `ThemeMode.system`.
+
+Reason:
+The previous decision (this file, same date) fixed a real contrast bug by
+making glass colors *not* follow system theme automatically. That reasoning
+doesn't forbid a user-driven toggle — it specifically warned against
+`ColorScheme`'s automatic, non-obvious tone inversion between modes. Two
+hand-picked, tested `GlassColors` sets avoid that failure mode entirely
+while still delivering a genuine, fully-working dark/light switch (every
+glass screen repaints, not just standard Material widgets). Driving
+`themeMode` from the same provider keeps standard controls (buttons,
+`Switch`, dialogs) visually consistent with whichever glass palette is
+active, rather than tracking system theme independently and risking the
+two disagreeing.
+
+Date:
+2026-09-17
+
+---
+
+Decision:
+The notification bell (dashboard, top-right) opens an in-app bottom sheet
+listing documents with an active reminder (expired + expiring soon) —
+there's no persistent notification history/log.
+
+Reason:
+Veyra already schedules real OS-level local notifications
+(`NotificationService`, Phase 5) but never stored a log of what was shown —
+building one would be new, fairly involved infrastructure (a notifications
+table, read/unread state, a delivery record written from the OS
+notification callback) for a request that's really "let me see what's
+about to expire from one tap." Reusing the already-computed expired/
+expiring-soon lists (same data the dashboard's stat cards use) gets a
+working, honest "Notifications" panel with no new persistence layer. The
+red dot on the bell reflects the same list's non-emptiness.
+
+Date:
+2026-09-17

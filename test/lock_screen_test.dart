@@ -6,6 +6,7 @@ import 'package:local_auth_platform_interface/local_auth_platform_interface.dart
 
 import 'package:veyra/features/lock/lock_screen.dart';
 import 'package:veyra/providers/lock_providers.dart';
+import 'package:veyra/providers/settings_providers.dart';
 import 'package:veyra/services/app_lock_service.dart';
 
 import 'support/fake_local_auth.dart';
@@ -17,7 +18,7 @@ void main() {
     LocalAuthPlatform.instance = FakeLocalAuth();
   });
 
-  testWidgets('first launch sets up a PIN and unlocks', (tester) async {
+  testWidgets('first launch sets up a name, PIN, and unlocks', (tester) async {
     final container = ProviderContainer();
     addTearDown(container.dispose);
 
@@ -29,14 +30,37 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Set up a PIN'), findsOneWidget);
+    expect(find.text('Welcome to Veyra'), findsOneWidget);
 
+    await tester.enterText(find.widgetWithText(TextField, 'Your name'), 'Abishek');
     await tester.enterText(find.widgetWithText(TextField, 'PIN'), '1234');
     await tester.enterText(find.widgetWithText(TextField, 'Confirm PIN'), '1234');
-    await tester.tap(find.text('Set PIN'));
+    await tester.tap(find.text('Get started'));
     await tester.pumpAndSettle();
 
     expect(container.read(isUnlockedProvider), isTrue);
+    expect(container.read(userNameProvider), 'Abishek');
+  });
+
+  testWidgets('empty name on setup shows an error and does not unlock', (tester) async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: LockScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.widgetWithText(TextField, 'PIN'), '1234');
+    await tester.enterText(find.widgetWithText(TextField, 'Confirm PIN'), '1234');
+    await tester.tap(find.text('Get started'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Please tell us your name'), findsOneWidget);
+    expect(container.read(isUnlockedProvider), isFalse);
   });
 
   testWidgets('mismatched PINs on setup show an error and do not unlock', (tester) async {
@@ -51,9 +75,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.enterText(find.widgetWithText(TextField, 'Your name'), 'Abishek');
     await tester.enterText(find.widgetWithText(TextField, 'PIN'), '1234');
     await tester.enterText(find.widgetWithText(TextField, 'Confirm PIN'), '9999');
-    await tester.tap(find.text('Set PIN'));
+    await tester.tap(find.text('Get started'));
     await tester.pumpAndSettle();
 
     expect(find.text('PINs do not match'), findsOneWidget);

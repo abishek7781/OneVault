@@ -2,15 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../providers/home_tab_provider.dart';
-import '../backup/backup_screen.dart';
 import '../dashboard/dashboard_screen.dart';
 import '../documents/document_list_screen.dart';
+import '../settings/settings_screen.dart';
 
-/// Top-level tab shell: Dashboard, full Documents list, and Backup.
+/// Top-level tab shell: Dashboard, full Documents list, and Settings
+/// (which holds Backup & restore, theme, and account options).
 class HomeShell extends ConsumerWidget {
   const HomeShell({super.key});
 
-  static const _screens = [DashboardScreen(), DocumentListScreen(), BackupScreen()];
+  static const _screens = [DashboardScreen(), DocumentListScreen(), SettingsScreen()];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -33,9 +34,9 @@ class HomeShell extends ConsumerWidget {
             label: 'Documents',
           ),
           NavigationDestination(
-            icon: Icon(Icons.backup_outlined),
-            selectedIcon: Icon(Icons.backup),
-            label: 'Backup',
+            icon: Icon(Icons.settings_outlined),
+            selectedIcon: Icon(Icons.settings),
+            label: 'Settings',
           ),
         ],
       ),

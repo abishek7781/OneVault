@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../data/database.dart';
 import '../../models/expiry_status.dart';
+import '../../theme/glass_theme.dart';
 import '../../theme/status_colors.dart';
 import 'document_category_labels.dart';
 import 'document_form_screen.dart';
@@ -10,23 +12,30 @@ import 'document_form_screen.dart';
 /// Shared list tile for a document, used by both the document list and the
 /// dashboard so status coloring/navigation stay consistent in one place.
 ///
-/// Set [light] when placing this over a dark/gradient background (e.g. the
-/// dashboard's glass cards) so title/subtitle/trailing text stays legible.
-class DocumentTile extends StatelessWidget {
-  const DocumentTile(this.document, {super.key, this.light = false});
+/// Set [onGlass] when placing this over a [GlassCard]/[AppBackground] so
+/// title/subtitle/trailing text uses the current glass color set instead
+/// of the default Material text color.
+class DocumentTile extends ConsumerWidget {
+  const DocumentTile(this.document, {super.key, this.onGlass = false});
 
   final Document document;
-  final bool light;
+  final bool onGlass;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final expiry = document.expiryDate;
     final subtitle = expiry == null
         ? 'No expiry date'
         : 'Expires ${DateFormat.yMMMd().format(expiry)}';
     final status = expiryStatusOf(document);
-    final textColor = light ? Colors.white : null;
-    final subtitleColor = light ? Colors.white.withValues(alpha: 0.8) : null;
+
+    Color? textColor;
+    Color? subtitleColor;
+    if (onGlass) {
+      final colors = ref.watch(glassColorsProvider);
+      textColor = colors.text;
+      subtitleColor = colors.textMuted;
+    }
 
     return ListTile(
       leading: Icon(

@@ -1,14 +1,16 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'glass_theme.dart';
 
 /// A frosted-glass card: blurred, semi-transparent, with a soft light
-/// border and a dark depth shadow. Meant to sit over [AppBackground].
+/// border and a depth shadow. Meant to sit over [AppBackground].
 ///
-/// Uses a fixed white tint (not theme-derived) so the white text used
-/// throughout glassmorphic screens stays legible in both light and dark
-/// system theme — see AppBackground's doc comment for why.
-class GlassCard extends StatelessWidget {
+/// Colors come from [glassColorsProvider] (fixed per dark/light Settings
+/// choice, not system theme) so contrast holds regardless of OS setting.
+class GlassCard extends ConsumerWidget {
   const GlassCard({
     super.key,
     required this.child,
@@ -21,7 +23,8 @@ class GlassCard extends StatelessWidget {
   final double borderRadius;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = ref.watch(glassColorsProvider);
     final radius = BorderRadius.circular(borderRadius);
 
     // The shadow lives on this outer, unclipped box — ClipRRect below would
@@ -30,11 +33,7 @@ class GlassCard extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: radius,
         boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.25),
-            blurRadius: 24,
-            offset: const Offset(0, 12),
-          ),
+          BoxShadow(color: colors.shadow, blurRadius: 24, offset: const Offset(0, 12)),
         ],
       ),
       child: ClipRRect(
@@ -45,11 +44,8 @@ class GlassCard extends StatelessWidget {
             padding: padding,
             decoration: BoxDecoration(
               borderRadius: radius,
-              color: Colors.white.withValues(alpha: 0.14),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.28),
-                width: 1,
-              ),
+              color: colors.cardFill,
+              border: Border.all(color: colors.cardBorder, width: 1),
             ),
             // Innermost, directly wrapping `child` — gives descendants
             // (e.g. ListTile) a Material to paint ink splashes on with no

@@ -1,21 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'app_theme.dart';
+import 'glass_theme.dart';
 
 /// Shared gradient backdrop so glass cards (see glass_card.dart) have
 /// something behind them to actually refract. Wrap a screen's Scaffold
-/// `body` in this. Uses a fixed gradient (see [AppTheme.backgroundGradient])
-/// rather than theme colors so the white text used on glass cards always
-/// has enough contrast, in both light and dark system theme.
-class AppBackground extends StatelessWidget {
+/// `body` in this. Uses [GlassColors.gradient] (fixed per dark/light
+/// Settings choice, not system theme — see glass_theme.dart) so the text
+/// on glass cards always has enough contrast.
+class AppBackground extends ConsumerWidget {
   const AppBackground({super.key, required this.child});
 
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = ref.watch(glassColorsProvider);
     return DecoratedBox(
-      decoration: const BoxDecoration(gradient: AppTheme.backgroundGradient),
+      decoration: BoxDecoration(gradient: colors.gradient),
       child: child,
     );
   }

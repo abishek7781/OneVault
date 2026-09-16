@@ -7,25 +7,31 @@
   UI/state layer talks to. Keeps Drift specifics out of the UI.
 - `lib/providers/` — Riverpod providers exposing repositories and app state.
 - `lib/features/<feature>/` — one folder per feature (`home`, `dashboard`,
-  `documents`, `backup`, ...), each with its own screens/widgets. `home`
-  holds `HomeShell`, the top-level bottom-nav tab container (`main.dart`'s
-  `home:` widget). `documents/document_tile.dart` is shared between the
-  dashboard and the document list so status coloring/navigation stay in
-  one place.
+  `documents`, `backup`, `settings`, ...), each with its own screens/widgets.
+  `home` holds `HomeShell`, the top-level bottom-nav tab container
+  (Dashboard/Documents/Settings — `main.dart`'s `home:` widget).
+  `documents/document_tile.dart` is shared between the dashboard and the
+  document list so status coloring/navigation stay in one place. `backup`
+  is no longer a top-level tab — it's reached from `settings/`.
 - `lib/models/` — plain Dart models/logic used outside the DB layer where
   Drift's generated row classes aren't a good fit (e.g. `expiry_status.dart`).
 - `lib/theme/` — visual design system: `app_theme.dart` (seed color, status
-  color, the fixed glassmorphism gradient), `app_background.dart` /
-  `glass_card.dart` / `glass_input.dart` (the glassmorphic building blocks),
-  `tap_depth.dart` (press-down depth feedback), `status_colors.dart`
-  (`ExpiryStatus` → color). See [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
+  color, standard Material light/dark `ThemeData`), `glass_theme.dart`
+  (`GlassColors` — the fixed light/dark glassmorphism palettes, and
+  `glassColorsProvider` which picks one from `isDarkModeProvider`),
+  `app_background.dart` / `glass_card.dart` / `glass_input.dart` (the
+  glassmorphic building blocks, all `ConsumerWidget`s reading
+  `glassColorsProvider`), `tap_depth.dart` (press-down depth feedback),
+  `status_colors.dart` (`ExpiryStatus` → color). See
+  [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).
 - `lib/services/` — platform-facing services: `notification_service.dart`
-  (local reminders) and `app_lock_service.dart` (PIN/biometric gate) are
-  called from the feature/UI layer, never from repositories. The one
-  exception is `crypto_service.dart`: encryption is a *persistence* concern
-  (how data is stored, not what it means), so `DocumentRepository` calls it
-  directly to transparently encrypt/decrypt on read/write — the rest of the
-  app only ever sees plaintext. See [SECURITY.md](SECURITY.md).
+  (local reminders), `app_lock_service.dart` (PIN/biometric gate), and
+  `settings_service.dart` (display name + dark/light preference) are called
+  from the feature/UI layer, never from repositories. The one exception is
+  `crypto_service.dart`: encryption is a *persistence* concern (how data is
+  stored, not what it means), so `DocumentRepository` calls it directly to
+  transparently encrypt/decrypt on read/write — the rest of the app only
+  ever sees plaintext. See [SECURITY.md](SECURITY.md).
 
 ## State management
 
