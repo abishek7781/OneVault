@@ -17,7 +17,19 @@ import '../../theme/app_background.dart';
 import '../../theme/glass_card.dart';
 import '../../theme/glass_input.dart';
 import '../../theme/glass_theme.dart';
+import 'attachment_row.dart';
 import 'document_category_labels.dart';
+
+/// A file attached in this editing session. [id] is null for a file just
+/// picked and not yet saved to the document; non-null once it corresponds
+/// to a persisted `Attachment` row.
+class _AttachmentDraft {
+  const _AttachmentDraft({this.id, required this.filePath, required this.fileName});
+
+  final String? id;
+  final String filePath;
+  final String fileName;
+}
 
 /// Add/edit form for a single document. Pass [documentId] to edit an
 /// existing document, or leave it null to create a new one.
@@ -42,7 +54,8 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
   DocumentCategory _category = DocumentCategory.other;
   DateTime? _issueDate;
   DateTime? _expiryDate;
-  String? _filePath;
+  List<_AttachmentDraft> _attachments = [];
+  Set<String> _originalAttachmentIds = {};
 
   bool _loading = false;
   bool _initialized = false;
@@ -60,7 +73,9 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
 
   Future<void> _loadExisting() async {
     setState(() => _loading = true);
-    final doc = await ref.read(documentRepositoryProvider).getById(widget.documentId!);
+    final repo = ref.read(documentRepositoryProvider);
+    final doc = await repo.getById(widget.documentId!);
+    final attachments = await repo.getAttachments(widget.documentId!);
     if (!mounted) return;
     if (doc != null) {
       _titleController.text = doc.title;
@@ -70,7 +85,11 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
       _category = doc.category;
       _issueDate = doc.issueDate;
       _expiryDate = doc.expiryDate;
-      _filePath = doc.filePath;
+      _attachments = [
+        for (final a in attachments)
+          _AttachmentDraft(id: a.id, filePath: a.filePath, fileName: a.fileName),
+      ];
+      _originalAttachmentIds = attachments.map((a) => a.id).toSet();
     }
     setState(() => _loading = false);
   }
@@ -103,20 +122,38 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
     });
   }
 
-  Future<void> _pickFile() async {
-    final result = await FilePicker.platform.pickFiles(type: FileType.any);
-    final picked = result?.files.single.path;
-    if (picked == null) return;
+  Future<void> _pickFiles() async {
+    final result = await FilePicker.platform.pickFiles(type: FileType.any, allowMultiple: true);
+    final files = result?.files ?? const [];
+    if (files.isEmpty) return;
 
     final docsDir = await getApplicationDocumentsDirectory();
     final attachmentsDir = Directory(p.join(docsDir.path, 'attachments'));
     await attachmentsDir.create(recursive: true);
 
-    final ext = p.extension(picked);
-    final storedPath = p.join(attachmentsDir.path, '${const Uuid().v4()}$ext');
-    await CryptoService.instance.encryptFile(File(picked), File(storedPath));
+    final newDrafts = <_AttachmentDraft>[];
+    for (final file in files) {
+      final path = file.path;
+      if (path == null) continue;
+      final ext = p.extension(path);
+      final storedPath = p.join(attachmentsDir.path, '${const Uuid().v4()}$ext');
+      await CryptoService.instance.encryptFile(File(path), File(storedPath));
+      newDrafts.add(_AttachmentDraft(filePath: storedPath, fileName: p.basename(path)));
+    }
+    if (!mounted) return;
+    setState(() => _attachments = [..._attachments, ...newDrafts]);
+  }
 
-    setState(() => _filePath = storedPath);
+  Future<void> _removeAttachment(_AttachmentDraft draft) async {
+    setState(() => _attachments = _attachments.where((a) => a != draft).toList());
+    if (draft.id == null) {
+      // Not yet persisted (picked this session) — safe to delete now.
+      try {
+        await File(draft.filePath).delete();
+      } catch (_) {
+        // Best-effort — nothing to reconcile if it's already gone.
+      }
+    }
   }
 
   Future<void> _save() async {
@@ -130,7 +167,6 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
       issueDate: Value(_issueDate),
       expiryDate: Value(_expiryDate),
       notes: Value(_emptyToNull(_notesController.text)),
-      filePath: Value(_filePath),
       reminderDaysBefore: Value(reminderDays),
     );
 
@@ -138,6 +174,14 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
     final id = widget.isEditing ? widget.documentId! : await repo.create(companion);
     if (widget.isEditing) {
       await repo.update(id, companion);
+    }
+
+    final keptIds = _attachments.where((a) => a.id != null).map((a) => a.id!).toSet();
+    for (final removedId in _originalAttachmentIds.difference(keptIds)) {
+      await repo.removeAttachment(removedId);
+    }
+    for (final draft in _attachments.where((a) => a.id == null)) {
+      await repo.addAttachment(id, filePath: draft.filePath, fileName: draft.fileName);
     }
 
     final saved = await repo.getById(id);
@@ -257,31 +301,50 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
                               decoration: glassInputDecoration('Notes (optional)', colors),
                               maxLines: 3,
                             ),
-                            const SizedBox(height: 8),
-                            ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              leading: Icon(Icons.attach_file, color: colors.text),
-                              title: Text(
-                                _filePath == null ? 'No file attached' : p.basename(_filePath!),
-                                style: TextStyle(color: colors.text),
-                              ),
-                              trailing: Wrap(
-                                spacing: 4,
-                                children: [
-                                  if (_filePath != null)
-                                    IconButton(
-                                      icon: Icon(Icons.close, color: colors.text),
-                                      onPressed: () => setState(() => _filePath = null),
-                                    ),
-                                  TextButton(
-                                    onPressed: _pickFile,
-                                    child: Text('Attach', style: TextStyle(color: colors.text)),
-                                  ),
-                                ],
-                              ),
-                            ),
                           ],
                         ),
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          Text(
+                            'Attachments',
+                            style: TextStyle(
+                              color: colors.text,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const Spacer(),
+                          TextButton.icon(
+                            onPressed: _pickFiles,
+                            icon: Icon(Icons.add, color: colors.text),
+                            label: Text('Add files', style: TextStyle(color: colors.text)),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      GlassCard(
+                        padding: EdgeInsets.zero,
+                        child: _attachments.isEmpty
+                            ? Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Text(
+                                  'No files attached',
+                                  style: TextStyle(color: colors.textMuted),
+                                ),
+                              )
+                            : Column(
+                                children: [
+                                  for (final draft in _attachments)
+                                    AttachmentRow(
+                                      fileName: draft.fileName,
+                                      filePath: draft.filePath,
+                                      colors: colors,
+                                      onRemove: () => _removeAttachment(draft),
+                                    ),
+                                ],
+                              ),
                       ),
                       const SizedBox(height: 24),
                       FilledButton(onPressed: _save, child: const Text('Save')),

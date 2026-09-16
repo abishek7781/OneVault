@@ -13,6 +13,12 @@
   `documents/document_tile.dart` is shared between the dashboard and the
   document list so status coloring/navigation stay in one place. `backup`
   is no longer a top-level tab — it's reached from `settings/`.
+  `documents/document_view_screen.dart` is the read-only detail screen
+  (tapping a document goes here first); `documents/document_form_screen.dart`
+  is create/edit only, reached from the view screen's pencil icon or the
+  "Add document" action. `documents/attachment_row.dart` and
+  `documents/attachment_preview_screen.dart` are shared by both the view
+  and edit screens.
 - `lib/models/` — plain Dart models/logic used outside the DB layer where
   Drift's generated row classes aren't a good fit (e.g. `expiry_status.dart`).
 - `lib/theme/` — visual design system: `app_theme.dart` (seed color, status

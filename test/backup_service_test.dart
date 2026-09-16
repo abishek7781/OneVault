@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -15,6 +16,14 @@ import 'package:veyra/services/crypto_service.dart';
 import 'support/fake_path_provider.dart';
 import 'support/fake_secure_storage.dart';
 
+Future<String> _encryptedFile(Directory tempDir, String name, String content) async {
+  final source = File('${tempDir.path}/$name.src')..writeAsStringSync(content);
+  final stored = File('${tempDir.path}/attachments/$name');
+  await stored.parent.create(recursive: true);
+  await CryptoService.instance.encryptFile(source, stored);
+  return stored.path;
+}
+
 void main() {
   late Directory tempDir;
 
@@ -28,26 +37,22 @@ void main() {
     tempDir.deleteSync(recursive: true);
   });
 
-  test('export then import round-trips documents and attachments', () async {
+  test('export then import round-trips documents and multiple attachments', () async {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
     final repo = DocumentRepository(db);
     final backup = BackupService(db);
 
-    // A real attachment file, encrypted the same way the form screen does.
-    final attachmentSource = File('${tempDir.path}/source.txt')
-      ..writeAsStringSync('hello passport scan');
-    final attachmentStored = File('${tempDir.path}/attachments/stored.txt');
-    await attachmentStored.parent.create(recursive: true);
-    await CryptoService.instance.encryptFile(attachmentSource, attachmentStored);
-
-    await repo.create(DocumentsCompanion(
+    final id = await repo.create(DocumentsCompanion(
       title: const Value('Passport'),
       category: const Value(DocumentCategory.passport),
       documentNumber: const Value('X1234567'),
       notes: const Value('renew soon'),
-      filePath: Value(attachmentStored.path),
     ));
+    final scanPath = await _encryptedFile(tempDir, 'scan.txt', 'hello passport scan');
+    final photoPath = await _encryptedFile(tempDir, 'photo.txt', 'hello passport photo');
+    await repo.addAttachment(id, filePath: scanPath, fileName: 'scan.txt');
+    await repo.addAttachment(id, filePath: photoPath, fileName: 'photo.txt');
 
     final json = await backup.exportToJson('correct horse battery staple');
 
@@ -68,9 +73,82 @@ void main() {
     expect(rows.single.documentNumber, 'X1234567');
     expect(rows.single.notes, 'renew soon');
 
-    final restoredBytes =
-        await CryptoService.instance.decryptFileBytes(File(rows.single.filePath!));
-    expect(String.fromCharCodes(restoredBytes), 'hello passport scan');
+    final attachments = await freshRepo.getAttachments(rows.single.id);
+    expect(attachments, hasLength(2));
+    final byName = {for (final a in attachments) a.fileName: a};
+
+    final scanBytes = await CryptoService.instance.decryptFileBytes(File(byName['scan.txt']!.filePath));
+    expect(String.fromCharCodes(scanBytes), 'hello passport scan');
+    final photoBytes =
+        await CryptoService.instance.decryptFileBytes(File(byName['photo.txt']!.filePath));
+    expect(String.fromCharCodes(photoBytes), 'hello passport photo');
+  });
+
+  test('restoring the same backup twice replaces attachments instead of duplicating', () async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final repo = DocumentRepository(db);
+    final backup = BackupService(db);
+
+    final id = await repo.create(DocumentsCompanion(
+      title: const Value('Passport'),
+      category: const Value(DocumentCategory.passport),
+    ));
+    final scanPath = await _encryptedFile(tempDir, 'scan.txt', 'hello scan');
+    await repo.addAttachment(id, filePath: scanPath, fileName: 'scan.txt');
+
+    final json = await backup.exportToJson('passphrase123');
+
+    await backup.importFromJson(json, 'passphrase123');
+    await backup.importFromJson(json, 'passphrase123');
+
+    final attachments = await repo.getAttachments(id);
+    expect(attachments, hasLength(1));
+  });
+
+  test('imports a legacy (v1) single-attachment backup', () async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final backup = BackupService(db);
+
+    final keyBytes = await CryptoService.instance.exportRawKeyBytes();
+    final keyWrap = await CryptoService.instance.wrapKeyWithPassphrase(keyBytes, 'legacy-pass');
+    final now = DateTime.now().toIso8601String();
+
+    final legacyJson = jsonEncode({
+      'formatVersion': 1,
+      'createdAt': now,
+      'keyWrap': keyWrap,
+      'documents': [
+        {
+          'id': 'legacy-doc-1',
+          'title': 'Old Passport',
+          'category': 'passport',
+          'documentNumber': null,
+          'issueDate': null,
+          'expiryDate': null,
+          'notes': null,
+          'reminderDaysBefore': 30,
+          'createdAt': now,
+          'updatedAt': now,
+          'attachment': {
+            'fileName': 'legacy.txt',
+            'dataBase64': base64Encode(utf8.encode('legacy attachment bytes')),
+          },
+        },
+      ],
+    });
+
+    final count = await backup.importFromJson(legacyJson, 'legacy-pass');
+    expect(count, 1);
+
+    final repo = DocumentRepository(db);
+    final doc = await repo.getById('legacy-doc-1');
+    expect(doc?.title, 'Old Passport');
+
+    final attachments = await repo.getAttachments('legacy-doc-1');
+    expect(attachments, hasLength(1));
+    expect(attachments.single.fileName, 'legacy.txt');
   });
 
   test('wrong passphrase throws BackupException', () async {

@@ -46,3 +46,12 @@
 - Dashboard: removed the Backup quick action (dashboard is now document-only, per request); added a notification bell (top-right) opening an in-app sheet of expired/expiring-soon documents, with a red-dot badge when non-empty
 - `homeTabIndexProvider`-driven `HomeShell` now has 3 tabs: Dashboard, Documents, Settings
 - Tests: `SettingsService` (name/dark-mode persistence), `SettingsScreen` (rows present, toggle updates state), updated `lock_screen_test.dart` for the name field and new setup copy
+
+### Added (Multiple attachments, read-only view, attachment preview)
+- New `attachments` table (schema v2) — a document can now have any number of attached files, not just one; Drift migration copies any existing single `filePath` forward, then leaves that column unused (see DATABASE.md/DECISIONS.md)
+- `DocumentRepository`: `watchAttachments`/`getAttachments`/`addAttachment`/`removeAttachment`; `delete()` now cleans up attachment files from disk, not just DB rows
+- New read-only `DocumentViewScreen` — tapping a document opens this first (title/category/dates/notes/attachments, all read-only), with a pencil icon (top right) to open the editable form
+- New `AttachmentPreviewScreen` — decrypts and shows an attachment; images render inline, other file types get a graceful "no preview available" card (no new PDF/doc-viewer dependency — see DECISIONS.md)
+- Document form: multi-file picker ("Add files"), each attachment removable individually, tap-to-preview from within the form too — all reconciled against the DB only on Save
+- `BackupService` format v2: `attachments` (list) replaces the single `attachment` field; v1 backups still import correctly (read-compat); restoring a document that already exists replaces its attachments instead of duplicating them
+- Tests: repository attachment CRUD + delete-cleans-up-files, backup multi-attachment round-trip, repeated-restore-doesn't-duplicate, and legacy v1-backup import

@@ -12,11 +12,11 @@ as base64 inside one JSON file avoids adding a zip/archive dependency for a
 personal document vault that isn't expected to hold huge files. If exports
 grow unwieldy in practice, revisit this.
 
-## Structure
+## Structure (v2 — current)
 
 ```json
 {
-  "formatVersion": 1,
+  "formatVersion": 2,
   "createdAt": "2026-09-16T12:00:00.000Z",
   "keyWrap": {
     "salt": "base64",
@@ -36,15 +36,26 @@ grow unwieldy in practice, revisit this.
       "reminderDaysBefore": 30,
       "createdAt": "iso8601",
       "updatedAt": "iso8601",
-      "attachment": { "fileName": "uuid.ext", "dataBase64": "..." }
+      "attachments": [
+        { "fileName": "scan.jpg", "dataBase64": "..." },
+        { "fileName": "photo.jpg", "dataBase64": "..." }
+      ]
     }
   ]
 }
 ```
 
-- `documentNumber`, `notes`, and `attachment.dataBase64` are copied through
-  exactly as they're stored at rest — already AES-256-GCM ciphertext. They
-  are never decrypted during export.
+`formatVersion` 1 had a single nullable `attachment` object instead of an
+`attachments` list (one file per document, matching the pre-multi-attachment
+schema — see DATABASE.md). **v1 backups can still be restored**: `import
+FromJson` reads `attachment` as a one-element list when `formatVersion ==
+1`. Only v2 is ever written now. Restoring a backup for a document that
+already exists (same id) replaces its attachments rather than duplicating
+them, so restoring the same backup twice is safe.
+
+- `documentNumber`, `notes`, and each attachment's `dataBase64` are copied
+  through exactly as they're stored at rest — already AES-256-GCM
+  ciphertext. They are never decrypted during export.
 - `keyWrap` is the app's data-encryption key, itself AES-256-GCM-encrypted
   under a key derived from the backup passphrase via PBKDF2-HMAC-SHA256
   (200,000 iterations). This is the only place the passphrase is used —

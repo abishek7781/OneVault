@@ -287,3 +287,62 @@ red dot on the bell reflects the same list's non-emptiness.
 
 Date:
 2026-09-17
+
+---
+
+Decision:
+Multiple attachments per document via a new `attachments` table (schema
+v2) with a real Drift migration, rather than a JSON-encoded list stuffed
+into the existing `documents.filePath` column.
+
+Reason:
+A document can now have several files (scan + photo + receipt, etc.).
+Modeling that as one row per attachment is the correct relational shape —
+querying, adding, and removing individual attachments is trivial, and it's
+what `BackupService` and the UI both need anyway (a list of independently
+addressable files). A JSON-blob-in-a-column would have made "remove one
+attachment" and the backup diff/replace logic (see below) considerably
+messier for no real savings. `documents.filePath` is left in place but
+unused (see DATABASE.md) rather than `DROP COLUMN`'d, since that needs a
+modern-enough bundled SQLite on every platform this app targets and
+wasn't worth the risk for an inert column.
+
+Date:
+2026-09-17
+
+---
+
+Decision:
+Tapping a document now opens a new read-only `DocumentViewScreen` first;
+the edit form (`DocumentFormScreen`) is reached via a pencil icon from
+there, and is no longer the default destination from the document list.
+
+Reason:
+Directly requested — view and edit are different intents (skimming a
+document's details vs. changing them), and a read-only view is also the
+natural place to show multiple attachments as a simple list without the
+add/remove affordances the edit form needs. Attachment preview
+(`AttachmentPreviewScreen`) works identically from both screens, so users
+can preview a file without ever entering edit mode.
+
+Date:
+2026-09-17
+
+---
+
+Decision:
+Attachment preview decrypts and renders images inline (`Image.memory`) but
+shows a "no preview available" card for every other file type, rather than
+adding a PDF/document viewer package.
+
+Reason:
+Photos/scans of documents are the overwhelmingly common attachment for
+this app, and `Image.memory` needs no new dependency. A general-purpose
+file previewer (PDF rendering, Office docs, etc.) would need a real
+package (e.g. `pdfx`) — another native dependency, right after a long
+stretch of fixing native build/signing issues across macOS/iOS. Non-image
+files are still fully usable (attached, listed, removable) — they just
+don't render inline yet.
+
+Date:
+2026-09-17

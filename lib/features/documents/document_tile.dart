@@ -7,7 +7,7 @@ import '../../models/expiry_status.dart';
 import '../../theme/glass_theme.dart';
 import '../../theme/status_colors.dart';
 import 'document_category_labels.dart';
-import 'document_form_screen.dart';
+import 'document_view_screen.dart';
 
 /// Shared list tile for a document, used by both the document list and the
 /// dashboard so status coloring/navigation stay consistent in one place.
@@ -46,7 +46,7 @@ class DocumentTile extends ConsumerWidget {
       subtitle: Text(subtitle, style: TextStyle(color: subtitleColor)),
       trailing: Text(document.category.label, style: TextStyle(color: subtitleColor)),
       onTap: () => Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => DocumentFormScreen(documentId: document.id)),
+        MaterialPageRoute(builder: (_) => DocumentViewScreen(documentId: document.id)),
       ),
     );
   }

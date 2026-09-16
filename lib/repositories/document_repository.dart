@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
@@ -50,8 +52,66 @@ class DocumentRepository {
     );
   }
 
+  /// Deletes the document, its attachment rows (DB cascade), and their
+  /// underlying encrypted files on disk.
   Future<void> delete(String id) async {
+    final attachments = await getAttachments(id);
     await (_db.delete(_db.documents)..where((t) => t.id.equals(id))).go();
+    for (final attachment in attachments) {
+      await _deleteFileQuietly(attachment.filePath);
+    }
+  }
+
+  Stream<List<Attachment>> watchAttachments(String documentId) {
+    return (_db.select(_db.attachments)
+          ..where((t) => t.documentId.equals(documentId))
+          ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]))
+        .watch();
+  }
+
+  Future<List<Attachment>> getAttachments(String documentId) {
+    return (_db.select(_db.attachments)
+          ..where((t) => t.documentId.equals(documentId))
+          ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]))
+        .get();
+  }
+
+  Future<String> addAttachment(
+    String documentId, {
+    required String filePath,
+    required String fileName,
+  }) async {
+    final id = _uuid.v4();
+    await _db.into(_db.attachments).insert(
+          AttachmentsCompanion.insert(
+            id: id,
+            documentId: documentId,
+            filePath: filePath,
+            fileName: fileName,
+            createdAt: DateTime.now(),
+          ),
+        );
+    return id;
+  }
+
+  /// Removes the attachment row and deletes its underlying encrypted file.
+  Future<void> removeAttachment(String attachmentId) async {
+    final row = await (_db.select(_db.attachments)..where((t) => t.id.equals(attachmentId)))
+        .getSingleOrNull();
+    await (_db.delete(_db.attachments)..where((t) => t.id.equals(attachmentId))).go();
+    if (row != null) {
+      await _deleteFileQuietly(row.filePath);
+    }
+  }
+
+  Future<void> _deleteFileQuietly(String path) async {
+    try {
+      final file = File(path);
+      if (await file.exists()) await file.delete();
+    } catch (_) {
+      // Best-effort cleanup — a missing/locked file shouldn't block the
+      // document/attachment row from being removed.
+    }
   }
 
   Future<Document> _decrypted(Document row) async {
