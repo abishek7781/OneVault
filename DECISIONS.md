@@ -163,3 +163,44 @@ in-memory, and installed per-test via `setUp`.
 
 Date:
 2026-09-16
+
+---
+
+Decision:
+Backup/restore uses a single passphrase-protected JSON file (not a zip
+archive, not SQLCipher-style whole-DB export), and export is an MVP that
+writes to app-private storage rather than using a native save dialog.
+
+Reason:
+Ciphertext fields/files are copied through unchanged, so no re-encryption
+happens on export — only the data-encryption key itself needs protecting,
+via a passphrase-derived key wrapping it (PBKDF2-HMAC-SHA256, 200k
+iterations). A zip/archive dependency would add real weight for a personal
+vault's file sizes. `file_picker`'s `saveFile()` behaves inconsistently
+across mobile vs. desktop in ways this environment can't verify against
+real devices, so rather than ship an unverified per-platform save flow,
+export writes to `<app documents>/backups/` and shows the path — documented
+as a known scope cut in BACKUP_FORMAT.md, not silently shipped as "done."
+
+Date:
+2026-09-16
+
+---
+
+Decision:
+Restoring a backup overwrites the device's current data-encryption key
+wholesale (no per-document key or key-merging).
+
+Reason:
+Encrypted fields/files only decrypt under the exact key they were encrypted
+with. Anything else would mean re-encrypting every restored document under
+whatever key the device already has, which requires decrypting on restore
+(needs the original key anyway) and reintroduces a "trust the restoring
+device's existing key" question with no real benefit for the target use
+case (move to a new device or reinstall, not merge two independent
+libraries). The caveat — existing unrelated documents on the device become
+undecryptable after a restore — is documented in BACKUP_FORMAT.md rather
+than silently handled.
+
+Date:
+2026-09-16

@@ -5,6 +5,7 @@ import 'features/home/home_shell.dart';
 import 'features/lock/lock_screen.dart';
 import 'providers/lock_providers.dart';
 import 'services/notification_service.dart';
+import 'theme/app_theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -21,10 +22,9 @@ class VeyraApp extends ConsumerWidget {
 
     return MaterialApp(
       title: 'Veyra',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-        useMaterial3: true,
-      ),
+      theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
+      themeMode: ThemeMode.system,
       home: unlocked ? const HomeShell() : const LockScreen(),
     );
   }

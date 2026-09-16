@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../backup/backup_screen.dart';
 import '../dashboard/dashboard_screen.dart';
 import '../documents/document_list_screen.dart';
 
-/// Top-level tab shell: Dashboard and full Documents list.
+/// Top-level tab shell: Dashboard, full Documents list, and Backup.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
@@ -14,7 +15,7 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
 
-  static const _screens = [DashboardScreen(), DocumentListScreen()];
+  static const _screens = [DashboardScreen(), DocumentListScreen(), BackupScreen()];
 
   @override
   Widget build(BuildContext context) {
@@ -33,6 +34,11 @@ class _HomeShellState extends State<HomeShell> {
             icon: Icon(Icons.folder_outlined),
             selectedIcon: Icon(Icons.folder),
             label: 'Documents',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.backup_outlined),
+            selectedIcon: Icon(Icons.backup),
+            label: 'Backup',
           ),
         ],
       ),

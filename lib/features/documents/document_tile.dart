@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../data/database.dart';
 import '../../models/expiry_status.dart';
+import '../../theme/status_colors.dart';
 import 'document_category_labels.dart';
 import 'document_form_screen.dart';
 
@@ -22,7 +23,10 @@ class DocumentTile extends StatelessWidget {
     final status = expiryStatusOf(document);
 
     return ListTile(
-      leading: Icon(Icons.description_outlined, color: _statusColor(context, status)),
+      leading: Icon(
+        Icons.description_outlined,
+        color: expiryStatusColor(context, status),
+      ),
       title: Text(document.title),
       subtitle: Text(subtitle),
       trailing: Text(document.category.label),
@@ -30,14 +34,5 @@ class DocumentTile extends StatelessWidget {
         MaterialPageRoute(builder: (_) => DocumentFormScreen(documentId: document.id)),
       ),
     );
-  }
-
-  Color? _statusColor(BuildContext context, ExpiryStatus status) {
-    final scheme = Theme.of(context).colorScheme;
-    return switch (status) {
-      ExpiryStatus.expired => scheme.error,
-      ExpiryStatus.expiringSoon => Colors.orange,
-      ExpiryStatus.ok || ExpiryStatus.noExpiry => null,
-    };
   }
 }

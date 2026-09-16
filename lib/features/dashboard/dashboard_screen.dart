@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/database.dart';
 import '../../models/expiry_status.dart';
 import '../../providers/database_providers.dart';
+import '../../theme/app_theme.dart';
 import '../documents/document_tile.dart';
 
 class DashboardScreen extends ConsumerWidget {
@@ -52,7 +53,7 @@ class DashboardScreen extends ConsumerWidget {
                     child: _StatCard(
                       label: 'Expiring soon',
                       count: expiringSoon.length,
-                      color: Colors.orange,
+                      color: AppTheme.warningColor,
                     ),
                   ),
                   const SizedBox(width: 12),
