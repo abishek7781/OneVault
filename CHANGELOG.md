@@ -126,4 +126,10 @@
 
 ### Notes
 - `AppConfig` (new) centralizes the placeholder App Store ID and support email — both need real values before shipping
+
+## 2026-09-17 (icon + dashboard polish)
+
+### Fixed
+- Swapped in the new app icon (regenerated for iOS/Android/macOS/Windows) and enlarged it on the dashboard hero card
+- Dashboard's greeting/notification-bell no longer sit under an empty `AppBar` band — removed the AppBar and moved the greeting (top-left) and bell (top-right) into one row at the very top of the scroll content, closing the dead space that made the screen read as empty above the fold
 - Full localization (ARB files, `AppLocalizations`, wrapping every hardcoded string) was explicitly scoped out as a separate, large undertaking rather than faked — see DECISIONS.md

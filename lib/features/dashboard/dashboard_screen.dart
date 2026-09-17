@@ -22,25 +22,8 @@ class DashboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final documentsAsync = ref.watch(documentListProvider);
     final colors = context.colors;
-    final documents = documentsAsync.valueOrNull ?? const <Document>[];
-    final needsAttention = documents.where((doc) {
-      final status = expiryStatusOf(doc);
-      return status == ExpiryStatus.expired ||
-          status == ExpiryStatus.expiringSoon;
-    }).toList();
 
     return Scaffold(
-      appBar: AppBar(
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: AppSpacing.s8),
-            child: _NotificationBell(
-              documents: needsAttention,
-              onTap: () => _showNotifications(context, needsAttention),
-            ),
-          ),
-        ],
-      ),
       body: SafeArea(
         child: documentsAsync.when(
           data: (documents) => _DashboardBody(documents: documents),
@@ -165,6 +148,7 @@ class _DashboardBody extends ConsumerWidget {
     }
     upcoming.sort((a, b) => a.expiryDate!.compareTo(b.expiryDate!));
     final preview = upcoming.take(4).toList();
+    final needsAttention = [...expired, ...expiringSoon];
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -174,7 +158,7 @@ class _DashboardBody extends ConsumerWidget {
         AppSpacing.s32,
       ),
       children: [
-        _Greeting(),
+        _GreetingHeader(needsAttention: needsAttention),
         const SizedBox(height: AppSpacing.s20),
         const _VaultHero(),
         const SizedBox(height: AppSpacing.s24),
@@ -256,8 +240,10 @@ class _DashboardBody extends ConsumerWidget {
   }
 }
 
-class _Greeting extends ConsumerWidget {
-  const _Greeting();
+class _GreetingHeader extends ConsumerWidget {
+  const _GreetingHeader({required this.needsAttention});
+
+  final List<Document> needsAttention;
 
   String get _greeting {
     final hour = DateTime.now().hour;
@@ -271,16 +257,33 @@ class _Greeting extends ConsumerWidget {
     final colors = context.colors;
     final name = ref.watch(userNameProvider);
 
-    return Column(
+    return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('$_greeting,', style: AppTextStyles.body(colors.textSecondary)),
-        if (name != null && name.trim().isNotEmpty)
-          Text(name.trim(), style: AppTextStyles.greeting(colors.textPrimary)),
-        const SizedBox(height: AppSpacing.s8),
-        Text(
-          'Keep your important things safe and never miss a deadline.',
-          style: AppTextStyles.secondary(colors.textSecondary),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '$_greeting,',
+                style: AppTextStyles.body(colors.textSecondary),
+              ),
+              if (name != null && name.trim().isNotEmpty)
+                Text(
+                  name.trim(),
+                  style: AppTextStyles.greeting(colors.textPrimary),
+                ),
+              const SizedBox(height: AppSpacing.s8),
+              Text(
+                'Keep your important things safe and never miss a deadline.',
+                style: AppTextStyles.secondary(colors.textSecondary),
+              ),
+            ],
+          ),
+        ),
+        _NotificationBell(
+          documents: needsAttention,
+          onTap: () => _showNotifications(context, needsAttention),
         ),
       ],
     );
