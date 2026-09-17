@@ -28,6 +28,13 @@ class DocumentRepository {
         .asyncMap((rows) => Future.wait(rows.map(_decrypted)));
   }
 
+  Future<List<Document>> getAll() async {
+    final rows = await (_db.select(
+      _db.documents,
+    )..orderBy([(t) => OrderingTerm.asc(t.expiryDate)])).get();
+    return Future.wait(rows.map(_decrypted));
+  }
+
   Future<Document?> getById(String id) async {
     final row = await (_db.select(
       _db.documents,

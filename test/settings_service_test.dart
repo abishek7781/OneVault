@@ -46,4 +46,22 @@ void main() {
     await settings.setUserName('Abishek');
     expect(await settings.getUserName(), 'Abishek');
   });
+
+  test('reminder time defaults to 9:00 AM when nothing has been saved', () async {
+    expect(
+      await SettingsService.instance.getReminderTime(),
+      const TimeOfDay(hour: 9, minute: 0),
+    );
+  });
+
+  test('setReminderTime persists the choice', () async {
+    final settings = SettingsService.instance;
+
+    await settings.setReminderTime(const TimeOfDay(hour: 20, minute: 45));
+
+    expect(
+      await settings.getReminderTime(),
+      const TimeOfDay(hour: 20, minute: 45),
+    );
+  });
 }

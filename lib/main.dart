@@ -22,6 +22,7 @@ void main() async {
   final autoLockMinutes = await settings.getAutoLockMinutes();
   final defaultCategory = await settings.getDefaultCategory();
   final defaultReminderDays = await settings.getDefaultReminderDays();
+  final reminderTime = await settings.getReminderTime();
   final language = await settings.getLanguage();
   final platformBrightness =
       WidgetsBinding.instance.platformDispatcher.platformBrightness;
@@ -43,6 +44,7 @@ void main() async {
         autoLockMinutesProvider.overrideWith((ref) => autoLockMinutes),
         defaultCategoryProvider.overrideWith((ref) => defaultCategory),
         defaultReminderDaysProvider.overrideWith((ref) => defaultReminderDays),
+        reminderTimeProvider.overrideWith((ref) => reminderTime),
         languageProvider.overrideWith((ref) => language),
       ],
       child: const VeyraApp(),

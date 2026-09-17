@@ -163,3 +163,16 @@
 - Dashboard hero card ("Your Personal Vault") background replaced with a layered, dimensional design: a single `CustomPainter` (`_HeroBackgroundPainter`) paints a deep-navy-to-blue base plus 5 large overlapping shapes (an upper-left sweep, a diagonal band, a darker lower-right mass, a soft top-right glow, and a faint sheen) at low opacity, clipped to the card's rounded corners — no glassmorphism/blur, no per-shape widgets, static (paints once)
 - The in-card mark is now a dedicated transparent emblem (`assets/icon/app_emblem.png`) instead of reusing the flattened, opaque, background-included app icon — it sits directly on the new layered background instead of showing a redundant "box on a box"
 - Stat cards (Expired/Expiring Soon/Total Documents) are noticeably shorter — tighter padding, a smaller icon badge, and less spacing between icon/count/label
+
+## 2026-09-17 (reliable notifications + repeating reminders)
+
+### Fixed
+- **Android notifications were likely not firing at all.** `AndroidManifest.xml` was missing the two `<receiver>` declarations `flutter_local_notifications` needs to actually deliver a scheduled notification (`ScheduledNotificationReceiver`) and to restore them after a reboot (`ScheduledNotificationBootReceiver`, plus the `RECEIVE_BOOT_COMPLETED` permission) — added both. This also resolves the "reminders don't survive an Android reboot" gap tracked in DECISIONS.md, since the plugin handles that itself once the boot receiver is declared.
+
+### Added
+- **Configurable reminder time** — Settings → Reminders → "Time of day" (a real `showTimePicker`), replacing the hardcoded 9:00 AM. Changing it reschedules every existing document's reminders immediately, not just new ones.
+- **Repeating reminders** — a document's reminder now fires daily at the configured time for the 14 days immediately before its expiry (in addition to the original one-time heads-up at "N days before"), instead of firing once and going silent. See DECISIONS.md for why this is capped at 14 days per document rather than the full reminder window.
+- `NotificationService.rescheduleAll` and `DocumentRepository.getAll()` (new) support the above.
+
+### Changed
+- Send Feedback's mail composer now addresses a real inbox (`AppConfig.supportEmail`) instead of the earlier placeholder.

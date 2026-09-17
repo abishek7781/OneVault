@@ -17,9 +17,8 @@ class AppConfig {
   /// `StoreService`) until then.
   static const androidPackageName = 'com.veyra.veyra';
 
-  /// Placeholder support inbox for the "Send Feedback" mail composer.
-  /// Replace with a real monitored address before shipping.
-  static const supportEmail = 'support@onevault.app';
+  /// Support inbox the "Send Feedback" mail composer addresses.
+  static const supportEmail = 'abisheksankar2104@gmail.com';
 
   static bool get isAndroid => Platform.isAndroid;
   static bool get isIOS => Platform.isIOS;

@@ -67,3 +67,9 @@ final defaultReminderDaysProvider = StateProvider<int>((ref) => 30);
 /// ISO 639-1 language code. Only "en" is meaningfully supported today —
 /// see DECISIONS.md. Overridden at startup with the persisted value.
 final languageProvider = StateProvider<String>((ref) => 'en');
+
+/// Local time of day reminders are delivered at. Overridden at startup
+/// with the persisted value.
+final reminderTimeProvider = StateProvider<TimeOfDay>(
+  (ref) => const TimeOfDay(hour: 9, minute: 0),
+);

@@ -22,6 +22,7 @@ class SettingsService {
   static const _autoLockMinutesKey = 'veyra.auto_lock_minutes';
   static const _defaultCategoryKey = 'veyra.default_category';
   static const _defaultReminderDaysKey = 'veyra.default_reminder_days';
+  static const _reminderTimeKey = 'veyra.reminder_time';
   static const _languageKey = 'veyra.language';
   static const _secureStorage = FlutterSecureStorage();
 
@@ -121,6 +122,25 @@ class SettingsService {
 
   Future<void> setDefaultReminderDays(int days) =>
       _secureStorage.write(key: _defaultReminderDaysKey, value: '$days');
+
+  /// Local time of day reminders are delivered at. Defaults to 9:00 AM.
+  Future<TimeOfDay> getReminderTime() async {
+    final stored = await _secureStorage.read(key: _reminderTimeKey);
+    final parts = stored?.split(':');
+    if (parts != null && parts.length == 2) {
+      final hour = int.tryParse(parts[0]);
+      final minute = int.tryParse(parts[1]);
+      if (hour != null && minute != null) {
+        return TimeOfDay(hour: hour, minute: minute);
+      }
+    }
+    return const TimeOfDay(hour: 9, minute: 0);
+  }
+
+  Future<void> setReminderTime(TimeOfDay time) => _secureStorage.write(
+    key: _reminderTimeKey,
+    value: '${time.hour}:${time.minute}',
+  );
 
   /// Only "en" is meaningfully supported today — see DECISIONS.md. Stored
   /// so the preference survives once real localization is added.

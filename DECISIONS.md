@@ -770,3 +770,32 @@ available.
 
 Date:
 2026-09-17
+
+---
+
+Decision:
+A document's reminder repeats daily only for the 14 days immediately
+before its expiry (`NotificationService._dailyRepeatWindowDays`), not for
+the whole "N days before" reminder window, which can be up to 90 days.
+There's also a separate one-time "heads up" notification at the actual
+configured N-days-before date, kept from before this change, for
+documents whose reminder window is longer than 14 days.
+
+Reason:
+iOS caps an app at 64 *pending* local notifications, total, across every
+document — not per document. `matchDateTimeComponents:
+DateTimeComponents.time` (the plugin's "repeat daily" primitive) can't
+express "start repeating on a specific future date," only "repeat daily
+starting from the next occurrence of this time" — which would mean a
+document with a 90-day reminder window starts notifying the user
+immediately upon being saved, not 90 days before expiry. Getting a real
+"starts on day X, repeats daily until day Y" requires scheduling one
+individual notification per day in that range; doing that for the full
+window (up to 90 days) would blow past the iOS ceiling with even a
+handful of documents. 14 days keeps the worst case (every document in
+its active window simultaneously) survivable for a personal vault's
+realistic document count, while still giving genuine daily repetition
+where it matters most — right before something actually expires.
+
+Date:
+2026-09-17

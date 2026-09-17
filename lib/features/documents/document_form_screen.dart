@@ -236,7 +236,10 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
 
     final saved = await repo.getById(id);
     if (saved != null) {
-      await ref.read(notificationServiceProvider).scheduleReminder(saved);
+      final reminderTime = ref.read(reminderTimeProvider);
+      await ref
+          .read(notificationServiceProvider)
+          .scheduleReminder(saved, reminderTime);
     }
 
     if (mounted) Navigator.of(context).pop();
