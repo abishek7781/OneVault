@@ -128,6 +128,7 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
   Future<void> _pickCategory() async {
     final picked = await showModalBottomSheet<DocumentCategory>(
       context: context,
+      isScrollControlled: true,
       builder: (context) => _CategoryPickerSheet(selected: _category),
     );
     if (picked != null) setState(() => _category = picked);
@@ -495,26 +496,43 @@ class _CategoryPickerSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final maxHeight = MediaQuery.sizeOf(context).height * 0.8;
     return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.s16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Category', style: AppTextStyles.cardTitle(colors.textPrimary)),
-            const SizedBox(height: AppSpacing.s12),
-            for (final category in DocumentCategory.values)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: IconBadge(icon: category.icon, color: category.accentColor, size: 36),
-                title: Text(category.label, style: AppTextStyles.body(colors.textPrimary)),
-                trailing: category == selected
-                    ? Icon(Icons.check_circle, color: colors.primary)
-                    : null,
-                onTap: () => Navigator.of(context).pop(category),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: maxHeight),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: AppSpacing.s16),
+              Text('Category', style: AppTextStyles.cardTitle(colors.textPrimary)),
+              const SizedBox(height: AppSpacing.s8),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.only(bottom: AppSpacing.s16),
+                  children: [
+                    for (final category in DocumentCategory.values)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: IconBadge(
+                          icon: category.icon,
+                          color: category.accentColor,
+                          size: 36,
+                        ),
+                        title: Text(category.label, style: AppTextStyles.body(colors.textPrimary)),
+                        trailing: category == selected
+                            ? Icon(Icons.check_circle, color: colors.primary)
+                            : null,
+                        onTap: () => Navigator.of(context).pop(category),
+                      ),
+                  ],
+                ),
               ),
-          ],
+            ],
+          ),
         ),
       ),
     );

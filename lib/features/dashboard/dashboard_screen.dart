@@ -170,28 +170,31 @@ class _DashboardBody extends ConsumerWidget {
         const SizedBox(height: AppSpacing.s20),
         const _VaultHero(),
         const SizedBox(height: AppSpacing.s24),
-        Row(
-          children: [
-            Expanded(
-              child: _StatCard(label: 'Expired', count: expired.length, color: colors.error),
-            ),
-            const SizedBox(width: AppSpacing.s12),
-            Expanded(
-              child: _StatCard(
-                label: 'Expiring Soon',
-                count: expiringSoon.length,
-                color: colors.warning,
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _StatCard(label: 'Expired', count: expired.length, color: colors.error),
               ),
-            ),
-            const SizedBox(width: AppSpacing.s12),
-            Expanded(
-              child: _StatCard(
-                label: 'Total Documents',
-                count: documents.length,
-                color: colors.primary,
+              const SizedBox(width: AppSpacing.s12),
+              Expanded(
+                child: _StatCard(
+                  label: 'Expiring Soon',
+                  count: expiringSoon.length,
+                  color: colors.warning,
+                ),
               ),
-            ),
-          ],
+              const SizedBox(width: AppSpacing.s12),
+              Expanded(
+                child: _StatCard(
+                  label: 'Total Documents',
+                  count: documents.length,
+                  color: colors.primary,
+                ),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: AppSpacing.s24),
         _SectionHeader(
@@ -367,7 +370,10 @@ class _StatCard extends StatelessWidget {
     final colors = context.colors;
     return AppCard(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.s16, horizontal: AppSpacing.s8),
+      color: color.withValues(alpha: 0.10),
+      borderColor: color.withValues(alpha: 0.28),
       child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           IconBadge(icon: _iconFor(label), color: color, size: 32),
           const SizedBox(height: AppSpacing.s8),

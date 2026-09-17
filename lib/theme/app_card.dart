@@ -14,12 +14,20 @@ class AppCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(AppSpacing.s16),
     this.onTap,
     this.color,
+    this.borderColor,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
+
+  /// Overrides the default neutral [OneVaultColors.surface] fill — e.g. a
+  /// soft tint of a status color.
   final Color? color;
+
+  /// Overrides the default neutral [OneVaultColors.border] — pass a
+  /// stronger tint of [color] to match a colored fill.
+  final Color? borderColor;
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +42,7 @@ class AppCard extends StatelessWidget {
           padding: padding,
           decoration: BoxDecoration(
             borderRadius: AppRadius.lgRadius,
-            border: Border.all(color: colors.border),
+            border: Border.all(color: borderColor ?? colors.border),
           ),
           child: child,
         ),
