@@ -20,8 +20,8 @@ class NotificationService {
 
     tz_data.initializeTimeZones();
     try {
-      final localName = await FlutterTimezone.getLocalTimezone();
-      tz.setLocalLocation(tz.getLocation(localName));
+      final localTimezone = await FlutterTimezone.getLocalTimezone();
+      tz.setLocalLocation(tz.getLocation(localTimezone.identifier));
     } catch (_) {
       // Local timezone couldn't be resolved (e.g. unsupported platform);
       // fall back to the `timezone` package's UTC default.

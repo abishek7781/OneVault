@@ -672,3 +672,76 @@ with real values before shipping, instead of buried inline.
 
 Date:
 2026-09-17
+
+---
+
+Decision:
+`file_picker` is pinned to `^10.3.10`, not the latest `13.x`.
+
+Reason:
+The Android build was broken (see CHANGELOG.md for the full diagnosis)
+partly because `file_picker: ^8.1.2`'s Android module hardcodes
+`compileSdk 34` with no way to override it from this project — a
+transitive `flutter_plugin_android_lifecycle` version now requires 36+.
+`10.3.10` is the oldest line that fixed this (its Gradle file compiles
+against the Flutter SDK's own compileSdk value dynamically instead of a
+hardcoded number). `11.x`+ looked like the "current" choice but has a
+bug for this project's specific Gradle setup: its Android module only
+applies the Kotlin Gradle plugin when AGP is below version 9, assuming
+AGP 9's built-in Kotlin support handles it otherwise — but this
+project's `gradle.properties` has `android.builtInKotlin=false` (set by
+the Flutter template itself, because other plugins still apply the
+classic Kotlin plugin unconditionally and aren't compatible with
+built-in Kotlin yet), so on `11.x`+ file_picker's own Kotlin sources
+silently never get compiled and the build fails with "cannot find
+symbol FilePickerPlugin". `12.x`+ also requires a `win32` version that
+conflicts with `flutter_secure_storage`'s Windows support. `10.3.10`
+avoids both problems. Revisit this pin once either issue is resolved
+upstream (or once flutter_secure_storage is upgraded past its win32
+constraint).
+
+Date:
+2026-09-17
+
+---
+
+Decision:
+Android's `compileSdk` is explicitly overridden to `36` in
+`android/app/build.gradle.kts`, rather than relying on
+`flutter.compileSdkVersion` (which the installed Flutter SDK's Gradle
+plugin already hardcodes to 36 — but individual plugin modules pin
+their own value independently and don't all pick that up automatically,
+e.g. see the file_picker decision above).
+
+Reason:
+A transitive `flutter_plugin_android_lifecycle` dependency requires
+every consumer — including the app itself, not just the plugins that
+pull it in — to compile against API 36+. Explicit and documented here
+so it isn't "mysteriously" removed later by someone assuming
+`flutter.compileSdkVersion` alone covers it.
+
+Date:
+2026-09-17
+
+---
+
+Decision:
+The app icon's source artwork (`assets/icon/app_icon.png`) is cropped
+tight to its visible content and flattened onto a solid navy background
+(`#0B1526`) rather than kept as the original transparent PNG with a
+large margin.
+
+Reason:
+A user reported a visible white halo around the icon on iOS. The
+original artwork had ~10% of transparent padding around the rounded-
+square mark; `flutter_launcher_icons`' `remove_alpha_ios: true` (a hard
+Apple requirement — App Store icons can't have alpha) flattens
+transparency to `background_color_ios`, and that margin was being
+filled white. Cropping removes almost all of the transparent area, and
+flattening the small remainder onto the same navy used elsewhere (the
+dashboard hero card) makes the residual corner slivers invisible
+instead of swapping one flat color for another and hoping it's close
+enough.
+
+Date:
+2026-09-17

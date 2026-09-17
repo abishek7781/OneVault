@@ -146,3 +146,13 @@
 - Dashboard's "Your Personal Vault" hero card is taller and uses a fixed deep-navy gradient (not derived from the theme's lighter dark-mode accent) so it reads as a dark "vault" brand moment in both themes instead of a medium-bright blue box
 - Dashboard's three stat cards now lead with the icon badge top-left instead of centering everything, matching a more scannable "info card" layout
 - Backup & Restore moved off glassmorphism onto the current design system (`AppCard`/`IconBadge`), matching Settings/About/User Guide
+
+## 2026-09-17 (app icon white halo, Android build fixed)
+
+### Fixed
+- App icon showed a visible white border/halo on iOS (App Library, home screen) — the source artwork had a large transparent margin around the rounded-square mark, and iOS's required opaque icon flattening turned that margin white. Cropped the source tightly to the visible artwork and flattened it onto a solid navy (`#0B1526`, matching the dashboard hero) instead of white; regenerated all platform icons
+- **Android build was broken** (`flutter build apk` failed before any of this session's other work could be verified there). Root causes, fixed one at a time:
+  - `flutter_timezone: ^3.0.1`'s Android module set inconsistent Java/Kotlin JVM targets under this project's Gradle/AGP versions — upgraded to `^5.1.0` (its `getLocalTimezone()` now returns a `TimezoneInfo` object instead of a raw `String`; updated `NotificationService` accordingly)
+  - `flutter_local_notifications` requires Android core library desugaring (java.time APIs on API < 26) — enabled `isCoreLibraryDesugaringEnabled` + added the `desugar_jdk_libs` dependency in `android/app/build.gradle.kts`
+  - A transitive `flutter_plugin_android_lifecycle` version now requires consumers to compile against Android API 36+, both for the app itself (added an explicit `compileSdk = 36` override — the installed Flutter SDK's own default plugins compile against is older) and for `file_picker`, whose `8.x` line hardcodes `compileSdk 34` in its own Gradle file with no way to override it from outside; moved to `file_picker: ^10.3.10`, which compiles against Flutter's own SDK-provided value dynamically instead (the newer `11.x`/`12.x`/`13.x` lines were tried too — `11.x`+ has an AGP-version-gated Kotlin-plugin-skip that silently drops its own Android sources under this project's Kotlin setup, and `12.x`+ requires a `win32` version that conflicts with `flutter_secure_storage`'s Windows support — `10.3.10` was the newest line clear of both problems)
+- Verified with clean `flutter build apk --debug` **and** `--release`, plus `flutter build macos` and `pod install` (iOS/macOS) after all the dependency changes

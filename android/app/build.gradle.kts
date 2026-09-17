@@ -6,12 +6,17 @@ plugins {
 
 android {
     namespace = "com.veyra.veyra"
-    compileSdk = flutter.compileSdkVersion
+    // Overridden above flutter.compileSdkVersion (34): file_picker's
+    // transitive flutter_plugin_android_lifecycle dependency requires
+    // compiling against API 36+. Independent of minSdk/targetSdk below.
+    compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // Required by flutter_local_notifications (java.time APIs on API < 26).
+        isCoreLibraryDesugaringEnabled = true
     }
 
     defaultConfig {
@@ -42,4 +47,8 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
