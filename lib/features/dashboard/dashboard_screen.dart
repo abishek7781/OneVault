@@ -329,7 +329,7 @@ class _VaultHero extends StatelessWidget {
               ],
             ),
           ),
-          Image.asset('assets/icon/app_icon.png', width: 48, height: 48),
+          Image.asset('assets/icon/app_icon.png', width: 60, height: 60),
         ],
       ),
     );
