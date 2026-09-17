@@ -290,58 +290,145 @@ class _GreetingHeader extends ConsumerWidget {
   }
 }
 
+/// The dashboard's "brand moment" — a dark, layered hero banner. The
+/// layered look comes from a handful of large solid shapes painted once by
+/// [_HeroBackgroundPainter] (clipped to the card's rounded corners), not
+/// from stacked decorative widgets or any blur/glassmorphism.
 class _VaultHero extends StatelessWidget {
   const _VaultHero();
 
-  // Fixed — deliberately not derived from the theme's (lighter, for
-  // contrast elsewhere) dark-mode primary. This card is meant to read as
-  // a deep, dark "vault" brand moment in both themes, not shift with them.
-  static const _gradientStart = Color(0xFF0B1526);
-  static const _gradientEnd = Color(0xFF1B3660);
-
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.s24),
-      constraints: const BoxConstraints(minHeight: 148),
-      decoration: const BoxDecoration(
-        borderRadius: AppRadius.xlRadius,
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [_gradientStart, _gradientEnd],
-        ),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  'Your Personal Vault',
-                  style: AppTextStyles.cardTitle(
-                    Colors.white,
-                  ).copyWith(fontSize: 22, fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: AppSpacing.s8),
-                Text(
-                  'Store. Track. Be Reminded.',
-                  style: AppTextStyles.secondary(
-                    Colors.white.withValues(alpha: 0.75),
+    return ClipRRect(
+      borderRadius: AppRadius.xlRadius,
+      child: SizedBox(
+        width: double.infinity,
+        child: CustomPaint(
+          painter: const _HeroBackgroundPainter(),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 164),
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.s24),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          'Your Personal Vault',
+                          style: AppTextStyles.cardTitle(
+                            Colors.white,
+                          ).copyWith(fontSize: 22, fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(height: AppSpacing.s8),
+                        Text(
+                          'Store. Track. Be Reminded.',
+                          style: AppTextStyles.secondary(
+                            Colors.white.withValues(alpha: 0.78),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(width: AppSpacing.s12),
+                  Image.asset(
+                    'assets/icon/app_emblem.png',
+                    width: 60,
+                    height: 60,
+                  ),
+                ],
+              ),
             ),
           ),
-          Image.asset('assets/icon/app_icon.png', width: 64, height: 64),
-        ],
+        ),
       ),
     );
   }
+}
+
+/// Paints the hero card's layered background: a deep-navy-to-blue base plus
+/// a small number of large overlapping shapes (a sweeping upper-left arc, a
+/// diagonal band, a darker lower-right mass, and a soft top-right glow) at
+/// low opacity, giving a sense of depth without glassmorphism or per-shape
+/// widgets. Fixed/static — deliberately not derived from the theme's
+/// (lighter, for contrast elsewhere) dark-mode primary, and identical in
+/// light/dark mode, so this reads as a dark "vault" brand moment regardless
+/// of the surrounding theme.
+class _HeroBackgroundPainter extends CustomPainter {
+  const _HeroBackgroundPainter();
+
+  static const _base0 = Color(0xFF0A1220);
+  static const _base1 = Color(0xFF17274A);
+  static const _sweepLight = Color(0xFF3763A8);
+  static const _bandMid = Color(0xFF1E3E6E);
+  static const _massDark = Color(0xFF050A12);
+  static const _glow = Color(0xFF5AACF2);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+
+    final basePaint = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [_base0, _base1],
+      ).createShader(rect);
+    canvas.drawRect(rect, basePaint);
+
+    // Layer 1: large soft arc sweeping from the upper-left.
+    canvas.drawCircle(
+      Offset(size.width * 0.08, -size.height * 0.4),
+      size.height * 1.25,
+      Paint()..color = _sweepLight.withValues(alpha: 0.24),
+    );
+
+    // Layer 2: diagonal band crossing the card.
+    final bandPath = Path()
+      ..moveTo(-size.width * 0.15, size.height * 0.25)
+      ..lineTo(size.width * 0.55, -size.height * 0.5)
+      ..lineTo(size.width * 0.9, -size.height * 0.05)
+      ..lineTo(size.width * 0.2, size.height * 0.7)
+      ..close();
+    canvas.drawPath(
+      bandPath,
+      Paint()..color = _bandMid.withValues(alpha: 0.32),
+    );
+
+    // Layer 3: darker overlapping mass, lower-right.
+    canvas.drawCircle(
+      Offset(size.width * 1.05, size.height * 1.3),
+      size.height * 1.05,
+      Paint()..color = _massDark.withValues(alpha: 0.34),
+    );
+
+    // Layer 4: soft bright glow, upper-right — very subtle.
+    canvas.drawCircle(
+      Offset(size.width * 0.95, -size.height * 0.2),
+      size.height * 0.7,
+      Paint()
+        ..color = _glow.withValues(alpha: 0.14)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 36),
+    );
+
+    // Layer 5: faint diagonal sheen across the upper portion.
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Colors.white.withValues(alpha: 0.05), Colors.transparent],
+          stops: const [0.0, 0.55],
+        ).createShader(rect),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _HeroBackgroundPainter oldDelegate) => false;
 }
 
 class _QuickActions extends StatelessWidget {
@@ -409,14 +496,18 @@ class _StatCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     return AppCard(
-      padding: const EdgeInsets.all(AppSpacing.s16),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s16,
+        vertical: AppSpacing.s12,
+      ),
       color: color.withValues(alpha: 0.10),
       borderColor: color.withValues(alpha: 0.28),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          IconBadge(icon: _iconFor(label), color: color, size: 30),
-          const SizedBox(height: AppSpacing.s12),
+          IconBadge(icon: _iconFor(label), color: color, size: 26),
+          const SizedBox(height: AppSpacing.s8),
           Text('$count', style: AppTextStyles.statValue(colors.textPrimary)),
           const SizedBox(height: AppSpacing.s4),
           Text(label, style: AppTextStyles.caption(colors.textSecondary)),

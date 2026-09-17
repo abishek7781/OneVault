@@ -745,3 +745,28 @@ enough.
 
 Date:
 2026-09-17
+
+---
+
+Decision:
+`assets/icon/app_emblem.png` (the mark shown inside the dashboard hero
+card) is cropped from an earlier transparent source image already used
+elsewhere in the project, not from the newer transparent emblem image
+supplied specifically for this request.
+
+Reason:
+The newly supplied image had visible opaque light-blue/white speckle
+artifacts scattered across what should have been fully transparent
+area — a defect in that specific generated image, confirmed by sampling
+pixel alpha values directly (the artifacts are opaque, not a
+transparency issue fixable by thresholding alpha). At the small size
+this emblem actually renders at in the app (~60px) the speckling from
+that image would likely have been imperceptible, but the earlier source
+was already confirmed clean and part of the same logo identity already
+used for the platform app icon, so reusing it was the lower-risk choice
+over shipping a known-flawed asset. Revisit if a clean, mark-only
+(no rounded-square background) version of the newer artwork becomes
+available.
+
+Date:
+2026-09-17

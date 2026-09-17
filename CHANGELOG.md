@@ -156,3 +156,10 @@
   - `flutter_local_notifications` requires Android core library desugaring (java.time APIs on API < 26) — enabled `isCoreLibraryDesugaringEnabled` + added the `desugar_jdk_libs` dependency in `android/app/build.gradle.kts`
   - A transitive `flutter_plugin_android_lifecycle` version now requires consumers to compile against Android API 36+, both for the app itself (added an explicit `compileSdk = 36` override — the installed Flutter SDK's own default plugins compile against is older) and for `file_picker`, whose `8.x` line hardcodes `compileSdk 34` in its own Gradle file with no way to override it from outside; moved to `file_picker: ^10.3.10`, which compiles against Flutter's own SDK-provided value dynamically instead (the newer `11.x`/`12.x`/`13.x` lines were tried too — `11.x`+ has an AGP-version-gated Kotlin-plugin-skip that silently drops its own Android sources under this project's Kotlin setup, and `12.x`+ requires a `win32` version that conflicts with `flutter_secure_storage`'s Windows support — `10.3.10` was the newest line clear of both problems)
 - Verified with clean `flutter build apk --debug` **and** `--release`, plus `flutter build macos` and `pod install` (iOS/macOS) after all the dependency changes
+
+## 2026-09-17 (layered hero card)
+
+### Redesigned
+- Dashboard hero card ("Your Personal Vault") background replaced with a layered, dimensional design: a single `CustomPainter` (`_HeroBackgroundPainter`) paints a deep-navy-to-blue base plus 5 large overlapping shapes (an upper-left sweep, a diagonal band, a darker lower-right mass, a soft top-right glow, and a faint sheen) at low opacity, clipped to the card's rounded corners — no glassmorphism/blur, no per-shape widgets, static (paints once)
+- The in-card mark is now a dedicated transparent emblem (`assets/icon/app_emblem.png`) instead of reusing the flattened, opaque, background-included app icon — it sits directly on the new layered background instead of showing a redundant "box on a box"
+- Stat cards (Expired/Expiring Soon/Total Documents) are noticeably shorter — tighter padding, a smaller icon badge, and less spacing between icon/count/label
