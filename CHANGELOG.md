@@ -139,3 +139,10 @@
 - User Guide moved off glassmorphism onto the current design system (`AppCard`/`IconBadge`/`context.colors`), matching Dashboard/Documents/Settings
 - Refreshed every section's copy to match what the app can actually do today: search/filter/sort on Documents, the ✓ save action, "Open externally" for non-image attachments, Settings → Reminders/Use Biometrics/Auto Lock, System theme + text size, and a new "Defaults" section for the default category/reminder preferences
 - About screen now credits "Developed by Abi" alongside Version/Build
+
+## 2026-09-17 (dashboard hero/stat cards + Backup redesign)
+
+### Redesigned
+- Dashboard's "Your Personal Vault" hero card is taller and uses a fixed deep-navy gradient (not derived from the theme's lighter dark-mode accent) so it reads as a dark "vault" brand moment in both themes instead of a medium-bright blue box
+- Dashboard's three stat cards now lead with the icon badge top-left instead of centering everything, matching a more scannable "info card" layout
+- Backup & Restore moved off glassmorphism onto the current design system (`AppCard`/`IconBadge`), matching Settings/About/User Guide

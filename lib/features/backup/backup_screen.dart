@@ -6,10 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../providers/backup_providers.dart';
 import '../../services/backup_service.dart';
-import '../../theme/app_background.dart';
-import '../../theme/glass_card.dart';
-import '../../theme/glass_theme.dart';
-import '../../theme/tap_depth.dart';
+import '../../theme/app_card.dart';
+import '../../theme/app_colors.dart';
+import '../../theme/app_spacing.dart';
+import '../../theme/app_text_styles.dart';
+import '../../theme/icon_badge.dart';
 
 class BackupScreen extends ConsumerStatefulWidget {
   const BackupScreen({super.key});
@@ -93,88 +94,129 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = ref.watch(glassColorsProvider);
+    final colors = context.colors;
     return Scaffold(
-      extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        title: const Text('Backup'),
-        backgroundColor: Colors.transparent,
-        foregroundColor: colors.text,
-        elevation: 0,
+      appBar: AppBar(title: const Text('Backup & Restore')),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(AppSpacing.s16),
+          children: [
+            AppCard(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  IconBadge(
+                    icon: Icons.shield_outlined,
+                    color: colors.primary,
+                    size: 36,
+                  ),
+                  const SizedBox(width: AppSpacing.s16),
+                  Expanded(
+                    child: Text(
+                      'Backups are protected by a passphrase you choose. '
+                      'Everything sensitive stays encrypted — the passphrase '
+                      'never leaves this device and isn\'t stored anywhere, '
+                      'so keep it safe: it can\'t be recovered if lost.',
+                      style: AppTextStyles.secondary(colors.textSecondary),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.s24),
+            AppCard(
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  _ActionRow(
+                    icon: Icons.upload_outlined,
+                    iconColor: colors.primary,
+                    title: 'Create backup',
+                    subtitle: 'Saves all documents to a local backup file',
+                    busy: _busy,
+                    onTap: _busy ? null : _createBackup,
+                  ),
+                  Divider(
+                    height: 1,
+                    color: colors.border,
+                    indent: 16,
+                    endIndent: 16,
+                  ),
+                  _ActionRow(
+                    icon: Icons.download_outlined,
+                    iconColor: colors.success,
+                    title: 'Restore backup',
+                    subtitle: 'Import documents from a backup file',
+                    busy: _busy,
+                    onTap: _busy ? null : _restoreBackup,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
-      body: AppBackground(
-        child: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              GlassCard(
-                child: Text(
-                  'Backups are protected by a passphrase you choose. Everything '
-                  'sensitive stays encrypted — the passphrase never leaves this '
-                  'device and isn\'t stored anywhere.',
-                  style: TextStyle(color: colors.text),
-                ),
-              ),
-              const SizedBox(height: 16),
-              TapDepth(
-                onTap: _busy ? null : _createBackup,
-                child: GlassCard(
-                  child: Row(
-                    children: [
-                      Icon(Icons.upload_outlined, color: colors.text),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Create backup',
-                              style: TextStyle(color: colors.text),
-                            ),
-                            Text(
-                              'Saves all documents to a local backup file',
-                              style: TextStyle(color: colors.textMuted),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+    );
+  }
+}
+
+class _ActionRow extends StatelessWidget {
+  const _ActionRow({
+    required this.icon,
+    required this.iconColor,
+    required this.title,
+    required this.subtitle,
+    required this.busy,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final Color iconColor;
+  final String title;
+  final String subtitle;
+  final bool busy;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.s16),
+        child: Row(
+          children: [
+            IconBadge(icon: icon, color: iconColor),
+            const SizedBox(width: AppSpacing.s16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: AppTextStyles.body(
+                      colors.textPrimary,
+                    ).copyWith(fontWeight: FontWeight.w600),
                   ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TapDepth(
-                onTap: _busy ? null : _restoreBackup,
-                child: GlassCard(
-                  child: Row(
-                    children: [
-                      Icon(Icons.download_outlined, color: colors.text),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Restore backup',
-                              style: TextStyle(color: colors.text),
-                            ),
-                            Text(
-                              'Import documents from a backup file',
-                              style: TextStyle(color: colors.textMuted),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                  Text(
+                    subtitle,
+                    style: AppTextStyles.secondary(colors.textSecondary),
                   ),
-                ),
+                ],
               ),
-              if (_busy) ...[
-                const SizedBox(height: 24),
-                Center(child: CircularProgressIndicator(color: colors.text)),
-              ],
-            ],
-          ),
+            ),
+            if (busy)
+              SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: colors.primary,
+                ),
+              )
+            else
+              Icon(Icons.chevron_right, color: colors.textTertiary),
+          ],
         ),
       ),
     );

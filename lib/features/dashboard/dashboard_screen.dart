@@ -293,46 +293,51 @@ class _GreetingHeader extends ConsumerWidget {
 class _VaultHero extends StatelessWidget {
   const _VaultHero();
 
+  // Fixed — deliberately not derived from the theme's (lighter, for
+  // contrast elsewhere) dark-mode primary. This card is meant to read as
+  // a deep, dark "vault" brand moment in both themes, not shift with them.
+  static const _gradientStart = Color(0xFF0B1526);
+  static const _gradientEnd = Color(0xFF1B3660);
+
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.s24),
-      decoration: BoxDecoration(
+      constraints: const BoxConstraints(minHeight: 148),
+      decoration: const BoxDecoration(
         borderRadius: AppRadius.xlRadius,
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            colors.primary,
-            Color.lerp(colors.primary, Colors.black, 0.35)!,
-          ],
+          colors: [_gradientStart, _gradientEnd],
         ),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
                   'Your Personal Vault',
                   style: AppTextStyles.cardTitle(
-                    colors.onPrimary,
-                  ).copyWith(fontSize: 20, fontWeight: FontWeight.w700),
+                    Colors.white,
+                  ).copyWith(fontSize: 22, fontWeight: FontWeight.w700),
                 ),
-                const SizedBox(height: AppSpacing.s4),
+                const SizedBox(height: AppSpacing.s8),
                 Text(
                   'Store. Track. Be Reminded.',
                   style: AppTextStyles.secondary(
-                    colors.onPrimary.withValues(alpha: 0.85),
+                    Colors.white.withValues(alpha: 0.75),
                   ),
                 ),
               ],
             ),
           ),
-          Image.asset('assets/icon/app_icon.png', width: 60, height: 60),
+          Image.asset('assets/icon/app_icon.png', width: 64, height: 64),
         ],
       ),
     );
@@ -404,24 +409,17 @@ class _StatCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     return AppCard(
-      padding: const EdgeInsets.symmetric(
-        vertical: AppSpacing.s16,
-        horizontal: AppSpacing.s8,
-      ),
+      padding: const EdgeInsets.all(AppSpacing.s16),
       color: color.withValues(alpha: 0.10),
       borderColor: color.withValues(alpha: 0.28),
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          IconBadge(icon: _iconFor(label), color: color, size: 32),
-          const SizedBox(height: AppSpacing.s8),
+          IconBadge(icon: _iconFor(label), color: color, size: 30),
+          const SizedBox(height: AppSpacing.s12),
           Text('$count', style: AppTextStyles.statValue(colors.textPrimary)),
           const SizedBox(height: AppSpacing.s4),
-          Text(
-            label,
-            style: AppTextStyles.caption(colors.textSecondary),
-            textAlign: TextAlign.center,
-          ),
+          Text(label, style: AppTextStyles.caption(colors.textSecondary)),
         ],
       ),
     );
