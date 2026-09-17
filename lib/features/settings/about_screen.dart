@@ -52,6 +52,22 @@ class AboutScreen extends ConsumerWidget {
                       style: AppTextStyles.secondary(colors.textSecondary),
                     ),
                   ),
+                  Divider(
+                    height: 1,
+                    color: colors.border,
+                    indent: 16,
+                    endIndent: 16,
+                  ),
+                  ListTile(
+                    title: Text(
+                      'Developed by',
+                      style: AppTextStyles.body(colors.textPrimary),
+                    ),
+                    trailing: Text(
+                      'Abi',
+                      style: AppTextStyles.secondary(colors.textSecondary),
+                    ),
+                  ),
                 ],
               ),
             ),

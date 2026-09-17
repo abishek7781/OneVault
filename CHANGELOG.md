@@ -132,4 +132,10 @@
 ### Fixed
 - Swapped in the new app icon (regenerated for iOS/Android/macOS/Windows) and enlarged it on the dashboard hero card
 - Dashboard's greeting/notification-bell no longer sit under an empty `AppBar` band — removed the AppBar and moved the greeting (top-left) and bell (top-right) into one row at the very top of the scroll content, closing the dead space that made the screen read as empty above the fold
-- Full localization (ARB files, `AppLocalizations`, wrapping every hardcoded string) was explicitly scoped out as a separate, large undertaking rather than faked — see DECISIONS.md
+
+## 2026-09-17 (User Guide redesign)
+
+### Redesigned
+- User Guide moved off glassmorphism onto the current design system (`AppCard`/`IconBadge`/`context.colors`), matching Dashboard/Documents/Settings
+- Refreshed every section's copy to match what the app can actually do today: search/filter/sort on Documents, the ✓ save action, "Open externally" for non-image attachments, Settings → Reminders/Use Biometrics/Auto Lock, System theme + text size, and a new "Defaults" section for the default category/reminder preferences
+- About screen now credits "Developed by Abi" alongside Version/Build

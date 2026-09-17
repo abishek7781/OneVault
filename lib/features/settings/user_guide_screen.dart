@@ -1,146 +1,179 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../theme/app_background.dart';
-import '../../theme/glass_card.dart';
-import '../../theme/glass_theme.dart';
+import '../../theme/app_card.dart';
+import '../../theme/app_colors.dart';
+import '../../theme/app_spacing.dart';
+import '../../theme/app_text_styles.dart';
 import '../../theme/icon_badge.dart';
 
 class _GuideSection {
   const _GuideSection({
     required this.icon,
+    required this.accentColor,
     required this.title,
     required this.body,
   });
 
   final IconData icon;
+  final Color Function(OneVaultColors colors) accentColor;
   final String title;
   final String body;
 }
 
-const _sections = [
+final _sections = <_GuideSection>[
   _GuideSection(
     icon: Icons.dashboard_outlined,
+    accentColor: (colors) => colors.primary,
     title: 'Dashboard',
     body:
-        'A quick overview of your vault: what\'s expired, what\'s expiring soon, '
-        'and how many documents you have in total. Tap the bell (top right) to see '
-        'a list of everything that needs attention.',
+        'A quick overview of your vault: what\'s expired, what\'s expiring '
+        'soon, and how many documents you have in total. Tap the bell '
+        '(top right) to see everything that needs attention, or "Add '
+        'Document" to create a new one straight away.',
   ),
   _GuideSection(
     icon: Icons.folder_outlined,
+    accentColor: (colors) => colors.primary,
     title: 'Documents',
     body:
-        'Every document you\'ve added, in one list. Tap "Add document" to create '
-        'one, or tap any document to view its details.',
+        'Every document you\'ve added, in one list. Use the search icon to '
+        'find one by name, the category chips to filter, and the ⋮ menu to '
+        'sort by expiry date or name.',
   ),
   _GuideSection(
     icon: Icons.visibility_outlined,
+    accentColor: (colors) => colors.primary,
     title: 'Viewing & editing',
     body:
-        'Tapping a document opens a read-only view first. Tap the pencil icon '
-        '(top right) to switch to editing — title, category, dates, notes, '
-        'reminder window, and attachments can all be changed there.',
+        'Tapping a document opens a read-only view first. Tap the pencil '
+        'icon (top right) to switch to editing — title, category, dates, '
+        'notes, reminder window, and attachments can all be changed there, '
+        'then saved with the ✓ in the top right.',
   ),
   _GuideSection(
     icon: Icons.attach_file,
+    accentColor: (colors) => colors.primary,
     title: 'Attachments',
     body:
-        'Attach as many files as you like to a document — scans, photos, PDFs. '
-        'Tap any attachment to preview it (images render inline). Remove one with '
-        'the × next to it while editing.',
+        'Attach as many files as you like to a document — scans, photos, '
+        'PDFs. Tap any attachment to preview it: images render inline, and '
+        'other file types (like PDFs) can be opened in your device\'s own '
+        'viewer with "Open externally". Remove one with the × next to it '
+        'while editing.',
   ),
   _GuideSection(
     icon: Icons.notifications_outlined,
+    accentColor: (colors) => colors.warning,
     title: 'Reminders',
     body:
-        'Set "remind me" (days before expiry) on any document with an expiry '
-        'date, and OneVault will schedule a local notification for that date — no '
-        'internet connection needed.',
+        'Set "Remind me" (days before expiry) on any document with an '
+        'expiry date, and OneVault schedules a local notification for that '
+        'date — no internet connection needed. Set a default reminder '
+        'window and check notification permission status from Settings → '
+        'Reminders.',
   ),
   _GuideSection(
     icon: Icons.lock_outline,
-    title: 'Security',
+    accentColor: (colors) => colors.success,
+    title: 'PIN & biometrics',
     body:
-        'Your PIN protects the whole app. Sensitive fields (document numbers, '
-        'notes) and every attached file are encrypted on this device. Biometric '
-        'unlock is offered automatically where your device supports it.',
+        'Your PIN protects the whole app — sensitive fields and every '
+        'attached file are encrypted on this device. Turn biometric unlock '
+        'on or off from Settings → Use Biometrics, and choose how quickly '
+        'OneVault re-locks itself in the background from Settings → Auto '
+        'Lock.',
   ),
   _GuideSection(
-    icon: Icons.backup_outlined,
+    icon: Icons.cloud_outlined,
+    accentColor: (colors) => colors.primary,
     title: 'Backup & restore',
     body:
-        'From Settings, create a backup protected by a passphrase you choose — '
-        'nothing sensitive is ever stored unencrypted. Keep that passphrase safe: '
-        'it can\'t be recovered if lost. Restore it on this or another device from '
-        'the same screen.',
+        'From Settings, create a backup protected by a passphrase you '
+        'choose — nothing sensitive is ever stored unencrypted. Keep that '
+        'passphrase safe: it can\'t be recovered if lost. Restore it on '
+        'this or another device from the same screen.',
   ),
   _GuideSection(
     icon: Icons.palette_outlined,
-    title: 'Appearance',
+    accentColor: (colors) => colors.primary,
+    title: 'Appearance & text size',
     body:
-        'Switch between light and dark from Settings — it applies everywhere '
-        'immediately.',
+        'Follow your device\'s System theme, or lock OneVault to Light or '
+        'Dark from Settings → Theme — it applies everywhere immediately. '
+        'Settings → Text size adjusts reading size across the whole app.',
+  ),
+  _GuideSection(
+    icon: Icons.description_outlined,
+    accentColor: (colors) => colors.primary,
+    title: 'Defaults',
+    body:
+        'Set a default document category and reminder window from '
+        'Settings → Preferences, so new documents start pre-filled — you '
+        'can always change either one per document.',
   ),
 ];
 
-class UserGuideScreen extends ConsumerWidget {
+/// A calm, scannable reference for every screen in the app — kept in sync
+/// with what Settings/Dashboard/Documents can actually do, rather than
+/// describing an older version of the UI.
+class UserGuideScreen extends StatelessWidget {
   const UserGuideScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final colors = ref.watch(glassColorsProvider);
+  Widget build(BuildContext context) {
+    final colors = context.colors;
 
     return Scaffold(
-      extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        title: const Text('User Guide'),
-        backgroundColor: Colors.transparent,
-        foregroundColor: colors.text,
-        elevation: 0,
-      ),
-      body: AppBackground(
-        child: SafeArea(
-          child: ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: _sections.length,
-            separatorBuilder: (context, index) => const SizedBox(height: 12),
-            itemBuilder: (context, index) {
-              final section = _sections[index];
-              return GlassCard(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    IconBadge(icon: section.icon, color: colors.text),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            section.title,
-                            style: TextStyle(
-                              color: colors.text,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            section.body,
-                            style: TextStyle(
-                              color: colors.textMuted,
-                              height: 1.4,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+      appBar: AppBar(title: const Text('User Guide')),
+      body: SafeArea(
+        child: ListView.separated(
+          padding: const EdgeInsets.all(AppSpacing.s16),
+          itemCount: _sections.length + 1,
+          separatorBuilder: (context, index) =>
+              const SizedBox(height: AppSpacing.s12),
+          itemBuilder: (context, index) {
+            if (index == 0) {
+              return Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.s4),
+                child: Text(
+                  'Everything you need to know to get the most out of '
+                  'OneVault.',
+                  style: AppTextStyles.secondary(colors.textSecondary),
                 ),
               );
-            },
-          ),
+            }
+            final section = _sections[index - 1];
+            return AppCard(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  IconBadge(
+                    icon: section.icon,
+                    color: section.accentColor(colors),
+                  ),
+                  const SizedBox(width: AppSpacing.s16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          section.title,
+                          style: AppTextStyles.cardTitle(colors.textPrimary),
+                        ),
+                        const SizedBox(height: AppSpacing.s4),
+                        Text(
+                          section.body,
+                          style: AppTextStyles.secondary(
+                            colors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
         ),
       ),
     );
