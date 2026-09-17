@@ -12,9 +12,14 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          documentListProvider.overrideWith((ref) => Stream.value(const <Document>[])),
+          documentListProvider.overrideWith(
+            (ref) => Stream.value(const <Document>[]),
+          ),
         ],
-        child: MaterialApp(theme: AppTheme.light(), home: const DocumentListScreen()),
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: const DocumentListScreen(),
+        ),
       ),
     );
     await tester.pump();

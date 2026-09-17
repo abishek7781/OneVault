@@ -11,7 +11,11 @@ import '../settings/settings_screen.dart';
 class HomeShell extends ConsumerWidget {
   const HomeShell({super.key});
 
-  static const _screens = [DashboardScreen(), DocumentListScreen(), SettingsScreen()];
+  static const _screens = [
+    DashboardScreen(),
+    DocumentListScreen(),
+    SettingsScreen(),
+  ];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -21,7 +25,8 @@ class HomeShell extends ConsumerWidget {
       body: IndexedStack(index: index, children: _screens),
       bottomNavigationBar: NavigationBar(
         selectedIndex: index,
-        onDestinationSelected: (value) => ref.read(homeTabIndexProvider.notifier).state = value,
+        onDestinationSelected: (value) =>
+            ref.read(homeTabIndexProvider.notifier).state = value,
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.dashboard_outlined),

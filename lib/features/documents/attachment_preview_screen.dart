@@ -17,24 +17,38 @@ import '../../theme/glass_theme.dart';
 /// temporary file and hands it to the OS's own viewer, rather than pulling
 /// in an in-app PDF/document viewer package — see DECISIONS.md.
 class AttachmentPreviewScreen extends ConsumerStatefulWidget {
-  const AttachmentPreviewScreen({super.key, required this.filePath, required this.fileName});
+  const AttachmentPreviewScreen({
+    super.key,
+    required this.filePath,
+    required this.fileName,
+  });
 
   final String filePath;
   final String fileName;
 
   @override
-  ConsumerState<AttachmentPreviewScreen> createState() => _AttachmentPreviewScreenState();
+  ConsumerState<AttachmentPreviewScreen> createState() =>
+      _AttachmentPreviewScreenState();
 }
 
-class _AttachmentPreviewScreenState extends ConsumerState<AttachmentPreviewScreen> {
-  static const _imageExtensions = {'.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp'};
+class _AttachmentPreviewScreenState
+    extends ConsumerState<AttachmentPreviewScreen> {
+  static const _imageExtensions = {
+    '.jpg',
+    '.jpeg',
+    '.png',
+    '.gif',
+    '.webp',
+    '.bmp',
+  };
 
   Uint8List? _bytes;
   String? _errorMessage;
   String? _tempFilePath;
   bool _opening = false;
 
-  bool get _isImage => _imageExtensions.contains(p.extension(widget.fileName).toLowerCase());
+  bool get _isImage =>
+      _imageExtensions.contains(p.extension(widget.fileName).toLowerCase());
 
   @override
   void initState() {
@@ -56,7 +70,8 @@ class _AttachmentPreviewScreenState extends ConsumerState<AttachmentPreviewScree
     if (!await file.exists()) {
       if (!mounted) return;
       setState(() {
-        _errorMessage = 'This file is missing from the device. It may have been removed '
+        _errorMessage =
+            'This file is missing from the device. It may have been removed '
             'outside the app, or lost in a reinstall.';
       });
       return;
@@ -69,7 +84,8 @@ class _AttachmentPreviewScreenState extends ConsumerState<AttachmentPreviewScree
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _errorMessage = 'This file could not be decrypted. If you restored a different '
+        _errorMessage =
+            'This file could not be decrypted. If you restored a different '
             'backup since it was added, its encryption key may no longer match.';
       });
     }
@@ -91,9 +107,11 @@ class _AttachmentPreviewScreenState extends ConsumerState<AttachmentPreviewScree
       final result = await OpenFilex.open(tempPath);
       if (!mounted) return;
       if (result.type != ResultType.done) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Could not open this file: ${result.message}')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Could not open this file: ${result.message}'),
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _opening = false);
@@ -112,9 +130,7 @@ class _AttachmentPreviewScreenState extends ConsumerState<AttachmentPreviewScree
         elevation: 0,
       ),
       body: AppBackground(
-        child: SafeArea(
-          child: Center(child: _buildContent(colors)),
-        ),
+        child: SafeArea(child: Center(child: _buildContent(colors))),
       ),
     );
   }
@@ -153,7 +169,11 @@ class _AttachmentPreviewScreenState extends ConsumerState<AttachmentPreviewScree
           children: [
             Icon(icon, size: 48, color: colors.text),
             const SizedBox(height: 16),
-            Text(text, textAlign: TextAlign.center, style: TextStyle(color: colors.text)),
+            Text(
+              text,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: colors.text),
+            ),
             if (showOpenButton) ...[
               const SizedBox(height: 20),
               FilledButton.icon(
@@ -162,7 +182,10 @@ class _AttachmentPreviewScreenState extends ConsumerState<AttachmentPreviewScree
                     ? const SizedBox(
                         width: 16,
                         height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
                       )
                     : const Icon(Icons.open_in_new),
                 label: const Text('Open externally'),

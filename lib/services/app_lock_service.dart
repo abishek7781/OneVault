@@ -38,7 +38,8 @@ class AppLockService {
 
   Future<bool> canUseBiometrics() async {
     try {
-      return await _localAuth.canCheckBiometrics && await _localAuth.isDeviceSupported();
+      return await _localAuth.canCheckBiometrics &&
+          await _localAuth.isDeviceSupported();
     } catch (_) {
       return false;
     }
@@ -48,7 +49,10 @@ class AppLockService {
     try {
       return await _localAuth.authenticate(
         localizedReason: 'Unlock OneVault',
-        options: const AuthenticationOptions(biometricOnly: true, stickyAuth: true),
+        options: const AuthenticationOptions(
+          biometricOnly: true,
+          stickyAuth: true,
+        ),
       );
     } catch (_) {
       return false;

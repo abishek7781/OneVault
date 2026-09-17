@@ -47,7 +47,10 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   Future<void> _init() async {
     final service = ref.read(appLockServiceProvider);
     final hasPin = await service.hasPin();
-    final biometricsAvailable = hasPin ? await service.canUseBiometrics() : false;
+    final biometricsEnabled = ref.read(biometricsEnabledProvider);
+    final biometricsAvailable = hasPin && biometricsEnabled
+        ? await service.canUseBiometrics()
+        : false;
     if (!mounted) return;
     setState(() {
       _hasPin = hasPin;
@@ -60,7 +63,9 @@ class _LockScreenState extends ConsumerState<LockScreen> {
 
   Future<void> _tryBiometricUnlock() async {
     setState(() => _authenticating = true);
-    final ok = await ref.read(appLockServiceProvider).authenticateWithBiometrics();
+    final ok = await ref
+        .read(appLockServiceProvider)
+        .authenticateWithBiometrics();
     if (!mounted) return;
     setState(() => _authenticating = false);
     if (ok) _unlock();
@@ -201,7 +206,11 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Image.asset('assets/icon/app_icon.png', width: 72, height: 72),
+                    Image.asset(
+                      'assets/icon/app_icon.png',
+                      width: 72,
+                      height: 72,
+                    ),
                     const SizedBox(height: 20),
                     Text(
                       _headline(isSetup),
@@ -234,7 +243,10 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                       ),
                       if (_error != null) ...[
                         const SizedBox(height: 16),
-                        Text(_error!, style: const TextStyle(color: Colors.orangeAccent)),
+                        Text(
+                          _error!,
+                          style: const TextStyle(color: Colors.orangeAccent),
+                        ),
                       ],
                       const SizedBox(height: 24),
                       SizedBox(
@@ -263,12 +275,19 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                               ),
                             ),
                             const SizedBox(width: 12),
-                            Text('Authenticating…', style: TextStyle(color: colors.textMuted)),
+                            Text(
+                              'Authenticating…',
+                              style: TextStyle(color: colors.textMuted),
+                            ),
                           ],
                         ),
                         const SizedBox(height: 20),
                       ],
-                      _PinDots(length: _activePin.length, colors: colors, accent: _accentColor),
+                      _PinDots(
+                        length: _activePin.length,
+                        colors: colors,
+                        accent: _accentColor,
+                      ),
                       SizedBox(
                         height: 24,
                         child: Center(
@@ -276,7 +295,9 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                               ? null
                               : Text(
                                   _error!,
-                                  style: const TextStyle(color: Colors.orangeAccent),
+                                  style: const TextStyle(
+                                    color: Colors.orangeAccent,
+                                  ),
                                 ),
                         ),
                       ),
@@ -294,7 +315,10 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                         const SizedBox(height: 20),
                         TextButton.icon(
                           onPressed: _tryBiometricUnlock,
-                          icon: const Icon(Icons.fingerprint, color: _accentColor),
+                          icon: const Icon(
+                            Icons.fingerprint,
+                            color: _accentColor,
+                          ),
                           label: const Text(
                             'Use biometrics',
                             style: TextStyle(color: _accentColor),
@@ -314,7 +338,11 @@ class _LockScreenState extends ConsumerState<LockScreen> {
 }
 
 class _PinDots extends StatelessWidget {
-  const _PinDots({required this.length, required this.colors, required this.accent});
+  const _PinDots({
+    required this.length,
+    required this.colors,
+    required this.accent,
+  });
 
   final int length;
   final GlassColors colors;
@@ -335,7 +363,10 @@ class _PinDots extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: i < length ? accent : Colors.transparent,
-              border: Border.all(color: i < length ? accent : colors.cardBorder, width: 2),
+              border: Border.all(
+                color: i < length ? accent : colors.cardBorder,
+                width: 2,
+              ),
             ),
           ),
       ],
@@ -407,7 +438,11 @@ class _DialPad extends StatelessWidget {
         alignment: Alignment.center,
         child: Text(
           digit,
-          style: TextStyle(color: colors.text, fontSize: 26, fontWeight: FontWeight.w600),
+          style: TextStyle(
+            color: colors.text,
+            fontSize: 26,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
     );
@@ -420,7 +455,11 @@ class _DialPad extends StatelessWidget {
         width: 68,
         height: 68,
         child: Center(
-          child: Icon(Icons.backspace_outlined, color: colors.textMuted, size: 24),
+          child: Icon(
+            Icons.backspace_outlined,
+            color: colors.textMuted,
+            size: 24,
+          ),
         ),
       ),
     );
@@ -443,7 +482,10 @@ class _DialPad extends StatelessWidget {
             ? const SizedBox(
                 width: 20,
                 height: 20,
-                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Colors.white,
+                ),
               )
             : const Icon(Icons.arrow_forward, color: Colors.white),
       ),

@@ -14,7 +14,8 @@ import '../services/crypto_service.dart';
 /// encrypts on write and decrypts on read so the rest of the app only ever
 /// sees plaintext.
 class DocumentRepository {
-  DocumentRepository(this._db, {CryptoService? crypto}) : _crypto = crypto ?? CryptoService.instance;
+  DocumentRepository(this._db, {CryptoService? crypto})
+    : _crypto = crypto ?? CryptoService.instance;
 
   final AppDatabase _db;
   final CryptoService _crypto;
@@ -28,15 +29,18 @@ class DocumentRepository {
   }
 
   Future<Document?> getById(String id) async {
-    final row = await (_db.select(_db.documents)..where((t) => t.id.equals(id)))
-        .getSingleOrNull();
+    final row = await (_db.select(
+      _db.documents,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
     return row == null ? null : _decrypted(row);
   }
 
   Future<String> create(DocumentsCompanion draft) async {
     final now = DateTime.now();
     final id = _uuid.v4();
-    await _db.into(_db.documents).insert(
+    await _db
+        .into(_db.documents)
+        .insert(
           (await _encrypted(draft)).copyWith(
             id: Value(id),
             createdAt: Value(now),
@@ -82,7 +86,9 @@ class DocumentRepository {
     required String fileName,
   }) async {
     final id = _uuid.v4();
-    await _db.into(_db.attachments).insert(
+    await _db
+        .into(_db.attachments)
+        .insert(
           AttachmentsCompanion.insert(
             id: id,
             documentId: documentId,
@@ -96,9 +102,12 @@ class DocumentRepository {
 
   /// Removes the attachment row and deletes its underlying encrypted file.
   Future<void> removeAttachment(String attachmentId) async {
-    final row = await (_db.select(_db.attachments)..where((t) => t.id.equals(attachmentId)))
-        .getSingleOrNull();
-    await (_db.delete(_db.attachments)..where((t) => t.id.equals(attachmentId))).go();
+    final row = await (_db.select(
+      _db.attachments,
+    )..where((t) => t.id.equals(attachmentId))).getSingleOrNull();
+    await (_db.delete(
+      _db.attachments,
+    )..where((t) => t.id.equals(attachmentId))).go();
     if (row != null) {
       await _deleteFileQuietly(row.filePath);
     }

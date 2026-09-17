@@ -34,7 +34,8 @@ class BackupException implements Exception {
 /// can still be restored — see DECISIONS.md for why old backups stay
 /// readable even though only v2 is ever written now.
 class BackupService {
-  BackupService(this._db, {CryptoService? crypto}) : _crypto = crypto ?? CryptoService.instance;
+  BackupService(this._db, {CryptoService? crypto})
+    : _crypto = crypto ?? CryptoService.instance;
 
   static const _formatVersion = 2;
   static const _uuid = Uuid();
@@ -49,15 +50,18 @@ class BackupService {
 
     final documents = <Map<String, dynamic>>[];
     for (final row in rows) {
-      final attachments = await (_db.select(_db.attachments)
-            ..where((t) => t.documentId.equals(row.id)))
-          .get();
+      final attachments = await (_db.select(
+        _db.attachments,
+      )..where((t) => t.documentId.equals(row.id))).get();
 
       final attachmentMaps = <Map<String, String>>[];
       for (final attachment in attachments) {
         final data = await _readFileBase64(attachment.filePath);
         if (data != null) {
-          attachmentMaps.add({'fileName': attachment.fileName, 'dataBase64': data});
+          attachmentMaps.add({
+            'fileName': attachment.fileName,
+            'dataBase64': data,
+          });
         }
       }
 
@@ -92,8 +96,13 @@ class BackupService {
     final backupsDir = Directory(p.join(docsDir.path, 'backups'));
     await backupsDir.create(recursive: true);
 
-    final timestamp = DateTime.now().toIso8601String().replaceAll(RegExp('[:.]'), '-');
-    final file = File(p.join(backupsDir.path, 'onevault_backup_$timestamp.json'));
+    final timestamp = DateTime.now().toIso8601String().replaceAll(
+      RegExp('[:.]'),
+      '-',
+    );
+    final file = File(
+      p.join(backupsDir.path, 'onevault_backup_$timestamp.json'),
+    );
     await file.writeAsString(json);
     return file.path;
   }
@@ -113,7 +122,9 @@ class BackupService {
 
     final formatVersion = payload['formatVersion'];
     if (formatVersion != 1 && formatVersion != 2) {
-      throw BackupException('Unsupported backup format version: $formatVersion');
+      throw BackupException(
+        'Unsupported backup format version: $formatVersion',
+      );
     }
 
     final keyWrap = payload['keyWrap'] as Map<String, dynamic>;
@@ -135,11 +146,15 @@ class BackupService {
       final map = raw as Map<String, dynamic>;
       final documentId = map['id'] as String;
 
-      await _db.into(_db.documents).insertOnConflictUpdate(
+      await _db
+          .into(_db.documents)
+          .insertOnConflictUpdate(
             DocumentsCompanion.insert(
               id: documentId,
               title: map['title'] as String,
-              category: DocumentCategory.values.byName(map['category'] as String),
+              category: DocumentCategory.values.byName(
+                map['category'] as String,
+              ),
               documentNumber: Value(map['documentNumber'] as String?),
               issueDate: Value(_parseDate(map['issueDate'])),
               expiryDate: Value(_parseDate(map['expiryDate'])),
@@ -150,13 +165,20 @@ class BackupService {
             ),
           );
 
-      await _replaceAttachments(documentId, attachmentsDir, _attachmentMapsFor(formatVersion, map));
+      await _replaceAttachments(
+        documentId,
+        attachmentsDir,
+        _attachmentMapsFor(formatVersion, map),
+      );
       count++;
     }
     return count;
   }
 
-  List<Map<String, dynamic>> _attachmentMapsFor(dynamic formatVersion, Map<String, dynamic> doc) {
+  List<Map<String, dynamic>> _attachmentMapsFor(
+    dynamic formatVersion,
+    Map<String, dynamic> doc,
+  ) {
     if (formatVersion == 2) {
       return (doc['attachments'] as List<dynamic>? ?? const [])
           .cast<Map<String, dynamic>>();
@@ -171,11 +193,13 @@ class BackupService {
     Directory attachmentsDir,
     List<Map<String, dynamic>> attachmentMaps,
   ) async {
-    final existing = await (_db.select(_db.attachments)
-          ..where((t) => t.documentId.equals(documentId)))
-        .get();
+    final existing = await (_db.select(
+      _db.attachments,
+    )..where((t) => t.documentId.equals(documentId))).get();
     for (final old in existing) {
-      await (_db.delete(_db.attachments)..where((t) => t.id.equals(old.id))).go();
+      await (_db.delete(
+        _db.attachments,
+      )..where((t) => t.id.equals(old.id))).go();
       await _deleteFileQuietly(old.filePath);
     }
 
@@ -184,10 +208,15 @@ class BackupService {
       final dataBase64 = attachmentMap['dataBase64'] as String?;
       if (fileName == null || dataBase64 == null) continue;
 
-      final filePath = p.join(attachmentsDir.path, '${_uuid.v4()}${p.extension(fileName)}');
+      final filePath = p.join(
+        attachmentsDir.path,
+        '${_uuid.v4()}${p.extension(fileName)}',
+      );
       await File(filePath).writeAsBytes(base64Decode(dataBase64));
 
-      await _db.into(_db.attachments).insert(
+      await _db
+          .into(_db.attachments)
+          .insert(
             AttachmentsCompanion.insert(
               id: _uuid.v4(),
               documentId: documentId,
@@ -214,5 +243,6 @@ class BackupService {
     }
   }
 
-  DateTime? _parseDate(dynamic value) => value == null ? null : DateTime.parse(value as String);
+  DateTime? _parseDate(dynamic value) =>
+      value == null ? null : DateTime.parse(value as String);
 }

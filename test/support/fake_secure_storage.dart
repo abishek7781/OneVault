@@ -16,22 +16,31 @@ class FakeSecureStorage extends FlutterSecureStoragePlatform {
   }
 
   @override
-  Future<String?> read({required String key, required Map<String, String> options}) async =>
-      _store[key];
+  Future<String?> read({
+    required String key,
+    required Map<String, String> options,
+  }) async => _store[key];
 
   @override
-  Future<bool> containsKey({required String key, required Map<String, String> options}) async =>
-      _store.containsKey(key);
+  Future<bool> containsKey({
+    required String key,
+    required Map<String, String> options,
+  }) async => _store.containsKey(key);
 
   @override
-  Future<void> delete({required String key, required Map<String, String> options}) async {
+  Future<void> delete({
+    required String key,
+    required Map<String, String> options,
+  }) async {
     _store.remove(key);
   }
 
   @override
-  Future<Map<String, String>> readAll({required Map<String, String> options}) async =>
-      Map.of(_store);
+  Future<Map<String, String>> readAll({
+    required Map<String, String> options,
+  }) async => Map.of(_store);
 
   @override
-  Future<void> deleteAll({required Map<String, String> options}) async => _store.clear();
+  Future<void> deleteAll({required Map<String, String> options}) async =>
+      _store.clear();
 }

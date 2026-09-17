@@ -37,7 +37,9 @@ class _DocumentViewScreenState extends ConsumerState<DocumentViewScreen> {
   Future<void> _load() async {
     final repo = ref.read(documentRepositoryProvider);
     final doc = await repo.getById(widget.documentId);
-    final attachments = doc == null ? const <Attachment>[] : await repo.getAttachments(widget.documentId);
+    final attachments = doc == null
+        ? const <Attachment>[]
+        : await repo.getAttachments(widget.documentId);
     if (!mounted) return;
     setState(() {
       _document = doc;
@@ -48,7 +50,9 @@ class _DocumentViewScreenState extends ConsumerState<DocumentViewScreen> {
 
   Future<void> _edit() async {
     await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => DocumentFormScreen(documentId: widget.documentId)),
+      MaterialPageRoute(
+        builder: (_) => DocumentFormScreen(documentId: widget.documentId),
+      ),
     );
     // The document may have been edited or deleted while we were away.
     if (mounted) {
@@ -79,8 +83,12 @@ class _DocumentViewScreenState extends ConsumerState<DocumentViewScreen> {
           child: _loading
               ? Center(child: CircularProgressIndicator(color: colors.text))
               : document == null
-                  ? _DeletedNotice(colors: colors)
-                  : _ViewBody(document: document, attachments: _attachments, colors: colors),
+              ? _DeletedNotice(colors: colors)
+              : _ViewBody(
+                  document: document,
+                  attachments: _attachments,
+                  colors: colors,
+                ),
         ),
       ),
     );
@@ -88,7 +96,11 @@ class _DocumentViewScreenState extends ConsumerState<DocumentViewScreen> {
 }
 
 class _ViewBody extends StatelessWidget {
-  const _ViewBody({required this.document, required this.attachments, required this.colors});
+  const _ViewBody({
+    required this.document,
+    required this.attachments,
+    required this.colors,
+  });
 
   final Document document;
   final List<Attachment> attachments;
@@ -105,12 +117,23 @@ class _ViewBody extends StatelessWidget {
             children: [
               Text(
                 document.title,
-                style: TextStyle(color: colors.text, fontSize: 22, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  color: colors.text,
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: 4),
-              Text(document.category.label, style: TextStyle(color: colors.textMuted)),
+              Text(
+                document.category.label,
+                style: TextStyle(color: colors.textMuted),
+              ),
               Divider(height: 32, color: colors.cardBorder),
-              _Field(label: 'Document number', value: document.documentNumber, colors: colors),
+              _Field(
+                label: 'Document number',
+                value: document.documentNumber,
+                colors: colors,
+              ),
               _Field(
                 label: 'Issue date',
                 value: document.issueDate == null
@@ -138,7 +161,11 @@ class _ViewBody extends StatelessWidget {
           const SizedBox(height: 16),
           Text(
             'Attachments',
-            style: TextStyle(color: colors.text, fontSize: 16, fontWeight: FontWeight.w600),
+            style: TextStyle(
+              color: colors.text,
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+            ),
           ),
           const SizedBox(height: 8),
           GlassCard(
@@ -162,7 +189,11 @@ class _ViewBody extends StatelessWidget {
 }
 
 class _Field extends StatelessWidget {
-  const _Field({required this.label, required this.value, required this.colors});
+  const _Field({
+    required this.label,
+    required this.value,
+    required this.colors,
+  });
 
   final String label;
   final String? value;
@@ -196,7 +227,10 @@ class _DeletedNotice extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: GlassCard(
-          child: Text('This document was deleted.', style: TextStyle(color: colors.text)),
+          child: Text(
+            'This document was deleted.',
+            style: TextStyle(color: colors.text),
+          ),
         ),
       ),
     );

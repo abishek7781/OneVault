@@ -12,6 +12,7 @@ import 'package:uuid/uuid.dart';
 import '../../data/database.dart';
 import '../../providers/database_providers.dart';
 import '../../providers/notification_providers.dart';
+import '../../providers/settings_providers.dart';
 import '../../services/crypto_service.dart';
 import '../../theme/app_card.dart';
 import '../../theme/app_colors.dart';
@@ -26,7 +27,11 @@ import 'document_category_labels.dart';
 /// picked and not yet saved to the document; non-null once it corresponds
 /// to a persisted `Attachment` row.
 class _AttachmentDraft {
-  const _AttachmentDraft({this.id, required this.filePath, required this.fileName});
+  const _AttachmentDraft({
+    this.id,
+    required this.filePath,
+    required this.fileName,
+  });
 
   final String? id;
   final String filePath;
@@ -71,8 +76,19 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
       _initialized = true;
       if (widget.isEditing) {
         _loadExisting();
+      } else {
+        _applyDefaults();
       }
     }
+  }
+
+  void _applyDefaults() {
+    final defaultCategory = ref.read(defaultCategoryProvider);
+    final defaultReminderDays = ref.read(defaultReminderDaysProvider);
+    setState(() {
+      if (defaultCategory != null) _category = defaultCategory;
+      _reminderDaysBefore = defaultReminderDays;
+    });
   }
 
   Future<void> _loadExisting() async {
@@ -91,7 +107,11 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
       _expiryDate = doc.expiryDate;
       _attachments = [
         for (final a in attachments)
-          _AttachmentDraft(id: a.id, filePath: a.filePath, fileName: a.fileName),
+          _AttachmentDraft(
+            id: a.id,
+            filePath: a.filePath,
+            fileName: a.fileName,
+          ),
       ];
       _originalAttachmentIds = attachments.map((a) => a.id).toSet();
     }
@@ -135,7 +155,10 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
   }
 
   Future<void> _pickFiles() async {
-    final result = await FilePicker.platform.pickFiles(type: FileType.any, allowMultiple: true);
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.any,
+      allowMultiple: true,
+    );
     final files = result?.files ?? const [];
     if (files.isEmpty) return;
 
@@ -148,16 +171,23 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
       final path = file.path;
       if (path == null) continue;
       final ext = p.extension(path);
-      final storedPath = p.join(attachmentsDir.path, '${const Uuid().v4()}$ext');
+      final storedPath = p.join(
+        attachmentsDir.path,
+        '${const Uuid().v4()}$ext',
+      );
       await CryptoService.instance.encryptFile(File(path), File(storedPath));
-      newDrafts.add(_AttachmentDraft(filePath: storedPath, fileName: p.basename(path)));
+      newDrafts.add(
+        _AttachmentDraft(filePath: storedPath, fileName: p.basename(path)),
+      );
     }
     if (!mounted) return;
     setState(() => _attachments = [..._attachments, ...newDrafts]);
   }
 
   Future<void> _removeAttachment(_AttachmentDraft draft) async {
-    setState(() => _attachments = _attachments.where((a) => a != draft).toList());
+    setState(
+      () => _attachments = _attachments.where((a) => a != draft).toList(),
+    );
     if (draft.id == null) {
       // Not yet persisted (picked this session) — safe to delete now.
       try {
@@ -182,17 +212,26 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
     );
 
     final repo = ref.read(documentRepositoryProvider);
-    final id = widget.isEditing ? widget.documentId! : await repo.create(companion);
+    final id = widget.isEditing
+        ? widget.documentId!
+        : await repo.create(companion);
     if (widget.isEditing) {
       await repo.update(id, companion);
     }
 
-    final keptIds = _attachments.where((a) => a.id != null).map((a) => a.id!).toSet();
+    final keptIds = _attachments
+        .where((a) => a.id != null)
+        .map((a) => a.id!)
+        .toSet();
     for (final removedId in _originalAttachmentIds.difference(keptIds)) {
       await repo.removeAttachment(removedId);
     }
     for (final draft in _attachments.where((a) => a.id == null)) {
-      await repo.addAttachment(id, filePath: draft.filePath, fileName: draft.fileName);
+      await repo.addAttachment(
+        id,
+        filePath: draft.filePath,
+        fileName: draft.fileName,
+      );
     }
 
     final saved = await repo.getById(id);
@@ -210,19 +249,28 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
         title: const Text('Delete document?'),
         content: const Text('This cannot be undone.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Delete')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
         ],
       ),
     );
     if (confirmed != true) return;
 
     await ref.read(documentRepositoryProvider).delete(widget.documentId!);
-    await ref.read(notificationServiceProvider).cancelReminder(widget.documentId!);
+    await ref
+        .read(notificationServiceProvider)
+        .cancelReminder(widget.documentId!);
     if (mounted) Navigator.of(context).pop();
   }
 
-  String? _emptyToNull(String value) => value.trim().isEmpty ? null : value.trim();
+  String? _emptyToNull(String value) =>
+      value.trim().isEmpty ? null : value.trim();
 
   @override
   Widget build(BuildContext context) {
@@ -237,7 +285,11 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
               icon: Icon(Icons.delete_outline, color: colors.error),
               tooltip: 'Delete',
             ),
-          IconButton(onPressed: _save, icon: const Icon(Icons.check), tooltip: 'Save'),
+          IconButton(
+            onPressed: _save,
+            icon: const Icon(Icons.check),
+            tooltip: 'Save',
+          ),
           const SizedBox(width: AppSpacing.s8),
         ],
       ),
@@ -257,17 +309,24 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
                       AppSpacing.s32,
                     ),
                     children: [
-                      const _SectionHeading(icon: Icons.badge_outlined, label: 'Basic Information'),
+                      const _SectionHeading(
+                        icon: Icons.badge_outlined,
+                        label: 'Basic Information',
+                      ),
                       const SizedBox(height: AppSpacing.s8),
                       AppCard(
                         child: Column(
                           children: [
                             TextFormField(
                               controller: _titleController,
-                              decoration: const InputDecoration(labelText: 'Title'),
+                              decoration: const InputDecoration(
+                                labelText: 'Title',
+                              ),
                               textInputAction: TextInputAction.done,
-                              onEditingComplete: () => FocusScope.of(context).unfocus(),
-                              validator: (value) => (value == null || value.trim().isEmpty)
+                              onEditingComplete: () =>
+                                  FocusScope.of(context).unfocus(),
+                              validator: (value) =>
+                                  (value == null || value.trim().isEmpty)
                                   ? 'Title is required'
                                   : null,
                             ),
@@ -286,13 +345,17 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
                                 labelText: 'Document number (optional)',
                               ),
                               textInputAction: TextInputAction.done,
-                              onEditingComplete: () => FocusScope.of(context).unfocus(),
+                              onEditingComplete: () =>
+                                  FocusScope.of(context).unfocus(),
                             ),
                           ],
                         ),
                       ),
                       const SizedBox(height: AppSpacing.s24),
-                      const _SectionHeading(icon: Icons.event_outlined, label: 'Important Dates'),
+                      const _SectionHeading(
+                        icon: Icons.event_outlined,
+                        label: 'Important Dates',
+                      ),
                       const SizedBox(height: AppSpacing.s8),
                       AppCard(
                         child: Column(
@@ -323,13 +386,23 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
                             const SizedBox(height: AppSpacing.s16),
                             DropdownButtonFormField<int>(
                               initialValue: _reminderDaysBefore,
-                              decoration: const InputDecoration(labelText: 'Remind me'),
+                              decoration: const InputDecoration(
+                                labelText: 'Remind me',
+                              ),
                               items: [
-                                for (final days in {..._reminderPresets, _reminderDaysBefore}.toList()..sort())
-                                  DropdownMenuItem(value: days, child: Text('$days days before')),
+                                for (final days in {
+                                  ..._reminderPresets,
+                                  _reminderDaysBefore,
+                                }.toList()..sort())
+                                  DropdownMenuItem(
+                                    value: days,
+                                    child: Text('$days days before'),
+                                  ),
                               ],
                               onChanged: (value) {
-                                if (value != null) setState(() => _reminderDaysBefore = value);
+                                if (value != null) {
+                                  setState(() => _reminderDaysBefore = value);
+                                }
                               },
                             ),
                           ],
@@ -361,12 +434,16 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
                                   children: [
                                     Text(
                                       'Add files',
-                                      style: AppTextStyles.body(colors.textPrimary),
+                                      style: AppTextStyles.body(
+                                        colors.textPrimary,
+                                      ),
                                     ),
                                     const SizedBox(height: AppSpacing.s4),
                                     Text(
                                       'PDF, JPG, PNG',
-                                      style: AppTextStyles.caption(colors.textTertiary),
+                                      style: AppTextStyles.caption(
+                                        colors.textTertiary,
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -385,12 +462,17 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
                               ),
                       ),
                       const SizedBox(height: AppSpacing.s24),
-                      const _SectionHeading(icon: Icons.notes_outlined, label: 'Notes'),
+                      const _SectionHeading(
+                        icon: Icons.notes_outlined,
+                        label: 'Notes',
+                      ),
                       const SizedBox(height: AppSpacing.s8),
                       AppCard(
                         child: TextFormField(
                           controller: _notesController,
-                          decoration: const InputDecoration(labelText: 'Notes (optional)'),
+                          decoration: const InputDecoration(
+                            labelText: 'Notes (optional)',
+                          ),
                           maxLines: 3,
                           // No textInputAction/onEditingComplete here — this is
                           // multi-line, so the return key should insert a
@@ -455,7 +537,10 @@ class _SelectField extends StatelessWidget {
         borderRadius: AppRadius.mdRadius,
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: AppSpacing.s12),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.s16,
+            vertical: AppSpacing.s12,
+          ),
           decoration: BoxDecoration(
             borderRadius: AppRadius.mdRadius,
             border: Border.all(color: colors.border),
@@ -468,7 +553,10 @@ class _SelectField extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(label, style: AppTextStyles.caption(colors.textTertiary)),
+                    Text(
+                      label,
+                      style: AppTextStyles.caption(colors.textTertiary),
+                    ),
                     Text(value, style: AppTextStyles.body(colors.textPrimary)),
                   ],
                 ),
@@ -507,7 +595,10 @@ class _CategoryPickerSheet extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SizedBox(height: AppSpacing.s16),
-              Text('Category', style: AppTextStyles.cardTitle(colors.textPrimary)),
+              Text(
+                'Category',
+                style: AppTextStyles.cardTitle(colors.textPrimary),
+              ),
               const SizedBox(height: AppSpacing.s8),
               Flexible(
                 child: ListView(
@@ -522,7 +613,10 @@ class _CategoryPickerSheet extends StatelessWidget {
                           color: category.accentColor,
                           size: 36,
                         ),
-                        title: Text(category.label, style: AppTextStyles.body(colors.textPrimary)),
+                        title: Text(
+                          category.label,
+                          style: AppTextStyles.body(colors.textPrimary),
+                        ),
                         trailing: category == selected
                             ? Icon(Icons.check_circle, color: colors.primary)
                             : null,

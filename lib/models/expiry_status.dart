@@ -13,10 +13,13 @@ ExpiryStatus expiryStatusOf(Document document, {DateTime? now}) {
 
   if (!expiryDate.isAfter(today)) return ExpiryStatus.expired;
 
-  final reminderFrom = expiryDate.subtract(Duration(days: document.reminderDaysBefore));
+  final reminderFrom = expiryDate.subtract(
+    Duration(days: document.reminderDaysBefore),
+  );
   if (!today.isBefore(reminderFrom)) return ExpiryStatus.expiringSoon;
 
   return ExpiryStatus.ok;
 }
 
-DateTime _dateOnly(DateTime dateTime) => DateTime(dateTime.year, dateTime.month, dateTime.day);
+DateTime _dateOnly(DateTime dateTime) =>
+    DateTime(dateTime.year, dateTime.month, dateTime.day);

@@ -22,12 +22,17 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
   bool _busy = false;
 
   Future<void> _createBackup() async {
-    final passphrase = await _promptPassphrase(context, requireConfirmation: true);
+    final passphrase = await _promptPassphrase(
+      context,
+      requireConfirmation: true,
+    );
     if (passphrase == null) return;
 
     setState(() => _busy = true);
     try {
-      final path = await ref.read(backupServiceProvider).createBackupFile(passphrase);
+      final path = await ref
+          .read(backupServiceProvider)
+          .createBackupFile(passphrase);
       if (!mounted) return;
       _showMessage('Backup saved to:\n$path');
     } finally {
@@ -44,13 +49,18 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     if (path == null) return;
     if (!mounted) return;
 
-    final passphrase = await _promptPassphrase(context, requireConfirmation: false);
+    final passphrase = await _promptPassphrase(
+      context,
+      requireConfirmation: false,
+    );
     if (passphrase == null) return;
 
     setState(() => _busy = true);
     try {
       final json = await File(path).readAsString();
-      final count = await ref.read(backupServiceProvider).importFromJson(json, passphrase);
+      final count = await ref
+          .read(backupServiceProvider)
+          .importFromJson(json, passphrase);
       if (!mounted) return;
       _showMessage('Restored $count document${count == 1 ? '' : 's'}.');
     } on BackupException catch (e) {
@@ -70,10 +80,14 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     );
   }
 
-  Future<String?> _promptPassphrase(BuildContext context, {required bool requireConfirmation}) {
+  Future<String?> _promptPassphrase(
+    BuildContext context, {
+    required bool requireConfirmation,
+  }) {
     return showDialog<String>(
       context: context,
-      builder: (context) => _PassphraseDialog(requireConfirmation: requireConfirmation),
+      builder: (context) =>
+          _PassphraseDialog(requireConfirmation: requireConfirmation),
     );
   }
 
@@ -113,7 +127,10 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Create backup', style: TextStyle(color: colors.text)),
+                            Text(
+                              'Create backup',
+                              style: TextStyle(color: colors.text),
+                            ),
                             Text(
                               'Saves all documents to a local backup file',
                               style: TextStyle(color: colors.textMuted),
@@ -137,7 +154,10 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Restore backup', style: TextStyle(color: colors.text)),
+                            Text(
+                              'Restore backup',
+                              style: TextStyle(color: colors.text),
+                            ),
                             Text(
                               'Import documents from a backup file',
                               style: TextStyle(color: colors.textMuted),
@@ -226,7 +246,9 @@ class _PassphraseDialogState extends State<_PassphraseDialog> {
               controller: _confirmController,
               focusNode: _confirmFocusNode,
               obscureText: true,
-              decoration: const InputDecoration(labelText: 'Confirm passphrase'),
+              decoration: const InputDecoration(
+                labelText: 'Confirm passphrase',
+              ),
               textInputAction: TextInputAction.done,
               onEditingComplete: () {
                 FocusScope.of(context).unfocus();
@@ -236,12 +258,18 @@ class _PassphraseDialogState extends State<_PassphraseDialog> {
           ],
           if (_error != null) ...[
             const SizedBox(height: 12),
-            Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            Text(
+              _error!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
           ],
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
         FilledButton(onPressed: _submit, child: const Text('Continue')),
       ],
     );

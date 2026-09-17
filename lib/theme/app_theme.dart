@@ -64,7 +64,11 @@ class AppTheme {
         titleTextStyle: AppTextStyles.screenTitle(colors.textPrimary),
         iconTheme: IconThemeData(color: colors.textPrimary),
       ),
-      dividerTheme: DividerThemeData(color: colors.border, thickness: 1, space: 1),
+      dividerTheme: DividerThemeData(
+        color: colors.border,
+        thickness: 1,
+        space: 1,
+      ),
       cardTheme: CardThemeData(
         color: colors.surface,
         elevation: 0,
@@ -143,7 +147,10 @@ class AppTheme {
         secondaryLabelStyle: AppTextStyles.caption(colors.onPrimary),
         side: BorderSide(color: colors.border),
         shape: const StadiumBorder(),
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: AppSpacing.s8),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s12,
+          vertical: AppSpacing.s8,
+        ),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: colors.surface,
@@ -159,15 +166,21 @@ class AppTheme {
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
-          return IconThemeData(color: selected ? colors.primary : colors.textTertiary);
+          return IconThemeData(
+            color: selected ? colors.primary : colors.textTertiary,
+          );
         }),
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected) ? colors.onPrimary : colors.surface,
+          (states) => states.contains(WidgetState.selected)
+              ? colors.onPrimary
+              : colors.surface,
         ),
         trackColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected) ? colors.primary : colors.border,
+          (states) => states.contains(WidgetState.selected)
+              ? colors.primary
+              : colors.border,
         ),
         trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
       ),
@@ -181,7 +194,9 @@ class AppTheme {
         backgroundColor: colors.surface,
         surfaceTintColor: Colors.transparent,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppRadius.xl),
+          ),
         ),
       ),
       snackBarTheme: SnackBarThemeData(

@@ -19,4 +19,5 @@ InputDecoration glassInputDecoration(String label, GlassColors colors) {
 }
 
 /// Text style to pair with [glassInputDecoration] for the field's input text.
-TextStyle glassInputTextStyle(GlassColors colors) => TextStyle(color: colors.text);
+TextStyle glassInputTextStyle(GlassColors colors) =>
+    TextStyle(color: colors.text);

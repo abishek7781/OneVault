@@ -104,3 +104,26 @@
 ### Notes
 - Settings, Backup, Lock screen, User Guide, and the read-only Document view still use the pre-redesign glassmorphic screens, bridged onto the new theme via a derived legacy bool — pending their own redesign passes
 - Bundle identifiers and the Dart package name (`veyra`) are unchanged, to avoid re-triggering the earlier iOS/macOS signing issues; only the display name changed
+
+### UI fixes
+- Add Document's category picker sheet overflowed off-screen (all 8 categories in an unscrollable, unbounded column) — now scroll-controlled with a capped, scrollable list
+- Dashboard's three stat cards could render at different heights depending on label wrapping — evened up with `IntrinsicHeight`; each card now fills with a soft tint of its own status color instead of flat neutral (`AppCard` gained optional `color`/`borderColor` params for this)
+
+## 2026-09-17 (Settings redesign)
+
+### Redesigned Settings screen, non-glassmorphic, fully functional
+- Settings rebuilt to match a provided reference design: large header, a profile card (name + email, both new, fully offline/local), grouped `APPEARANCE` / `DATA & SECURITY` / `PREFERENCES` / `ABOUT` sections, and a red "Lock OneVault" action at the bottom — replacing the previous single flat list of rows and the meaningless "Log Out" pattern a generic template would suggest (OneVault has no online account system)
+- **Text size**: new Small/Default/Large app-wide text scale (`TextScaleOption`), applied via `MediaQuery`/`TextScaler` in `main.dart` so it affects every screen, not just Settings; persisted
+- **Use Biometrics**: new explicit on/off preference layered on top of the existing device-capability check — previously biometrics auto-prompted whenever the device supported them, with no way to opt out
+- **Auto Lock**: new Immediately/1/5/15-minute timeout, enforced by a `WidgetsBindingObserver.didChangeAppLifecycleState` in `main.dart` (the app's existing lock-lifecycle observer, extended rather than duplicated) — records when the app is backgrounded and re-locks on resume if the configured window has elapsed
+- **Reminders settings**: new screen showing live OS notification-permission status (`NotificationService.areNotificationsEnabled()`, added this pass) and a persisted default reminder window applied to new documents
+- **Default Document Category**: new persisted preference applied to new documents (an explicit in-form category choice still always wins)
+- **Language**: new screen, honestly English-only for now (no ARB/`AppLocalizations` infrastructure exists yet) — persists the choice for when real localization is added rather than pretending to translate anything
+- **About**: real app version/build number via the new `package_info_plus` dependency (was hardcoded), plus Flutter's built-in license page and a User Guide link
+- **Rate OneVault** / **Send Feedback**: new `StoreService`, using the new `url_launcher` dependency — Rate opens the Play Store listing (Android, via the real `applicationId`) or fails gracefully with "not published yet" (iOS, since no App Store ID is configured); Feedback opens a pre-filled `mailto:` to a placeholder support address
+- Change PIN and Backup & Restore reuse the existing `AppLockService`/`BackupService` flows unchanged, just restyled
+- Tests: rewrote `settings_screen_test.dart` for the new structure (profile editing, theme selection, text size, auto-lock, default category, biometrics toggle, Lock OneVault, About → User Guide navigation)
+
+### Notes
+- `AppConfig` (new) centralizes the placeholder App Store ID and support email — both need real values before shipping
+- Full localization (ARB files, `AppLocalizations`, wrapping every hardcoded string) was explicitly scoped out as a separate, large undertaking rather than faked — see DECISIONS.md

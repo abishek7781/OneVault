@@ -16,14 +16,19 @@ class StatusPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s12, vertical: 6),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.s12,
+        vertical: 6,
+      ),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.14),
         borderRadius: AppRadius.pillRadius,
       ),
       child: Text(
         label,
-        style: AppTextStyles.caption(color).copyWith(fontWeight: FontWeight.w600),
+        style: AppTextStyles.caption(
+          color,
+        ).copyWith(fontWeight: FontWeight.w600),
       ),
     );
   }

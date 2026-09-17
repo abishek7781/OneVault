@@ -80,7 +80,10 @@ class CryptoService {
 
   /// Encrypts [keyBytes] under a key derived from [passphrase], so it's
   /// safe to store alongside a backup. Returns a small JSON-serializable map.
-  Future<Map<String, String>> wrapKeyWithPassphrase(Uint8List keyBytes, String passphrase) async {
+  Future<Map<String, String>> wrapKeyWithPassphrase(
+    Uint8List keyBytes,
+    String passphrase,
+  ) async {
     final salt = _randomBytes(16);
     final derivedKey = await _deriveKeyFromPassphrase(passphrase, salt);
     final box = await _algorithm.encrypt(keyBytes, secretKey: derivedKey);
@@ -108,21 +111,34 @@ class CryptoService {
     return Uint8List.fromList(bytes);
   }
 
-  Future<SecretKey> _deriveKeyFromPassphrase(String passphrase, List<int> salt) {
-    final pbkdf2 = Pbkdf2(macAlgorithm: Hmac.sha256(), iterations: 200000, bits: 256);
+  Future<SecretKey> _deriveKeyFromPassphrase(
+    String passphrase,
+    List<int> salt,
+  ) {
+    final pbkdf2 = Pbkdf2(
+      macAlgorithm: Hmac.sha256(),
+      iterations: 200000,
+      bits: 256,
+    );
     return pbkdf2.deriveKeyFromPassword(password: passphrase, nonce: salt);
   }
 
   Uint8List _randomBytes(int length) {
     final random = Random.secure();
-    return Uint8List.fromList(List<int>.generate(length, (_) => random.nextInt(256)));
+    return Uint8List.fromList(
+      List<int>.generate(length, (_) => random.nextInt(256)),
+    );
   }
 
   Future<Uint8List> _encryptBytes(List<int> plainBytes) async {
     final key = await _key();
     final box = await _algorithm.encrypt(plainBytes, secretKey: key);
     // nonce + ciphertext + mac, concatenated so decryption only needs one blob.
-    return Uint8List.fromList([...box.nonce, ...box.cipherText, ...box.mac.bytes]);
+    return Uint8List.fromList([
+      ...box.nonce,
+      ...box.cipherText,
+      ...box.mac.bytes,
+    ]);
   }
 
   Future<Uint8List> _decryptBytes(Uint8List combined) async {
@@ -131,7 +147,10 @@ class CryptoService {
     const macLength = 16;
     final nonce = combined.sublist(0, nonceLength);
     final mac = combined.sublist(combined.length - macLength);
-    final cipherText = combined.sublist(nonceLength, combined.length - macLength);
+    final cipherText = combined.sublist(
+      nonceLength,
+      combined.length - macLength,
+    );
 
     final box = SecretBox(cipherText, nonce: nonce, mac: Mac(mac));
     final plainBytes = await _algorithm.decrypt(box, secretKey: key);

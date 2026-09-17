@@ -43,7 +43,9 @@ class _DocumentListScreenState extends ConsumerState<DocumentListScreen> {
           return ae.compareTo(be);
         });
       case _SortBy.name:
-        sorted.sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
+        sorted.sort(
+          (a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()),
+        );
     }
     return sorted;
   }
@@ -72,7 +74,10 @@ class _DocumentListScreenState extends ConsumerState<DocumentListScreen> {
             initialValue: _sortBy,
             onSelected: (value) => setState(() => _sortBy = value),
             itemBuilder: (context) => const [
-              PopupMenuItem(value: _SortBy.expiry, child: Text('Sort by expiry date')),
+              PopupMenuItem(
+                value: _SortBy.expiry,
+                child: Text('Sort by expiry date'),
+              ),
               PopupMenuItem(value: _SortBy.name, child: Text('Sort by name')),
             ],
           ),
@@ -85,7 +90,8 @@ class _DocumentListScreenState extends ConsumerState<DocumentListScreen> {
             if (documents.isEmpty) return const _EmptyState();
             final needingAttention = documents.where((d) {
               final status = expiryStatusOf(d);
-              return status == ExpiryStatus.expired || status == ExpiryStatus.expiringSoon;
+              return status == ExpiryStatus.expired ||
+                  status == ExpiryStatus.expiringSoon;
             }).length;
             final shown = _apply(documents);
 
@@ -110,7 +116,8 @@ class _DocumentListScreenState extends ConsumerState<DocumentListScreen> {
                 const SizedBox(height: AppSpacing.s12),
                 _CategoryFilterRow(
                   selected: _selectedCategory,
-                  onSelected: (value) => setState(() => _selectedCategory = value),
+                  onSelected: (value) =>
+                      setState(() => _selectedCategory = value),
                 ),
                 const SizedBox(height: AppSpacing.s12),
                 Expanded(
@@ -122,25 +129,37 @@ class _DocumentListScreenState extends ConsumerState<DocumentListScreen> {
                           ),
                         )
                       : ListView.separated(
-                          padding: const EdgeInsets.only(bottom: AppSpacing.s32),
+                          padding: const EdgeInsets.only(
+                            bottom: AppSpacing.s32,
+                          ),
                           itemCount: shown.length,
-                          separatorBuilder: (context, _) =>
-                              Divider(height: 1, color: colors.border, indent: 16, endIndent: 16),
-                          itemBuilder: (context, index) => DocumentTile(shown[index]),
+                          separatorBuilder: (context, _) => Divider(
+                            height: 1,
+                            color: colors.border,
+                            indent: 16,
+                            endIndent: 16,
+                          ),
+                          itemBuilder: (context, index) =>
+                              DocumentTile(shown[index]),
                         ),
                 ),
               ],
             );
           },
-          loading: () => Center(child: CircularProgressIndicator(color: colors.primary)),
-          error: (error, _) =>
-              Center(child: Text('Error: $error', style: AppTextStyles.body(colors.textPrimary))),
+          loading: () =>
+              Center(child: CircularProgressIndicator(color: colors.primary)),
+          error: (error, _) => Center(
+            child: Text(
+              'Error: $error',
+              style: AppTextStyles.body(colors.textPrimary),
+            ),
+          ),
         ),
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const DocumentFormScreen()),
-        ),
+        onPressed: () => Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const DocumentFormScreen())),
         child: const Icon(Icons.add),
       ),
     );
@@ -161,7 +180,11 @@ class _CategoryFilterRow extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16),
         children: [
-          _FilterPill(label: 'All', selected: selected == null, onTap: () => onSelected(null)),
+          _FilterPill(
+            label: 'All',
+            selected: selected == null,
+            onTap: () => onSelected(null),
+          ),
           for (final category in DocumentCategory.values)
             Padding(
               padding: const EdgeInsets.only(left: AppSpacing.s8),
@@ -178,7 +201,11 @@ class _CategoryFilterRow extends StatelessWidget {
 }
 
 class _FilterPill extends StatelessWidget {
-  const _FilterPill({required this.label, required this.selected, required this.onTap});
+  const _FilterPill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
 
   final String label;
   final bool selected;
@@ -194,10 +221,15 @@ class _FilterPill extends StatelessWidget {
         borderRadius: AppRadius.pillRadius,
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: AppSpacing.s8),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.s16,
+            vertical: AppSpacing.s8,
+          ),
           decoration: BoxDecoration(
             borderRadius: AppRadius.pillRadius,
-            border: Border.all(color: selected ? colors.primary : colors.border),
+            border: Border.all(
+              color: selected ? colors.primary : colors.border,
+            ),
           ),
           alignment: Alignment.center,
           child: Text(
@@ -224,8 +256,10 @@ class _DocumentSearchDelegate extends SearchDelegate<void> {
   ];
 
   @override
-  Widget buildLeading(BuildContext context) =>
-      IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => close(context, null));
+  Widget buildLeading(BuildContext context) => IconButton(
+    icon: const Icon(Icons.arrow_back),
+    onPressed: () => close(context, null),
+  );
 
   @override
   Widget buildResults(BuildContext context) => _buildList(context);
@@ -236,10 +270,15 @@ class _DocumentSearchDelegate extends SearchDelegate<void> {
   Widget _buildList(BuildContext context) {
     final matches = query.isEmpty
         ? const <Document>[]
-        : _documents.where((d) => d.title.toLowerCase().contains(query.toLowerCase())).toList();
+        : _documents
+              .where((d) => d.title.toLowerCase().contains(query.toLowerCase()))
+              .toList();
     if (query.isNotEmpty && matches.isEmpty) {
       return Center(
-        child: Text('No documents match "$query".', style: AppTextStyles.body(context.colors.textSecondary)),
+        child: Text(
+          'No documents match "$query".',
+          style: AppTextStyles.body(context.colors.textSecondary),
+        ),
       );
     }
     return ListView(children: [for (final doc in matches) DocumentTile(doc)]);
@@ -259,9 +298,16 @@ class _EmptyState extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              IconBadge(icon: Icons.folder_open, color: colors.primary, size: 56),
+              IconBadge(
+                icon: Icons.folder_open,
+                color: colors.primary,
+                size: 56,
+              ),
               const SizedBox(height: AppSpacing.s16),
-              Text('No documents yet', style: AppTextStyles.cardTitle(colors.textPrimary)),
+              Text(
+                'No documents yet',
+                style: AppTextStyles.cardTitle(colors.textPrimary),
+              ),
               const SizedBox(height: AppSpacing.s8),
               Text(
                 'Tap + to add your first document.',

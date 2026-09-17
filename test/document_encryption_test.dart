@@ -18,12 +18,14 @@ void main() {
     addTearDown(db.close);
     final repo = DocumentRepository(db);
 
-    final id = await repo.create(DocumentsCompanion(
-      title: const Value('Passport'),
-      category: const Value(DocumentCategory.passport),
-      documentNumber: const Value('X1234567'),
-      notes: const Value('renew before trip'),
-    ));
+    final id = await repo.create(
+      DocumentsCompanion(
+        title: const Value('Passport'),
+        category: const Value(DocumentCategory.passport),
+        documentNumber: const Value('X1234567'),
+        notes: const Value('renew before trip'),
+      ),
+    );
 
     final saved = await repo.getById(id);
 
@@ -36,11 +38,13 @@ void main() {
     addTearDown(db.close);
     final repo = DocumentRepository(db);
 
-    await repo.create(DocumentsCompanion(
-      title: const Value('Passport'),
-      category: const Value(DocumentCategory.passport),
-      documentNumber: const Value('SECRET123'),
-    ));
+    await repo.create(
+      DocumentsCompanion(
+        title: const Value('Passport'),
+        category: const Value(DocumentCategory.passport),
+        documentNumber: const Value('SECRET123'),
+      ),
+    );
 
     final rawRow = await db.select(db.documents).getSingle();
     expect(rawRow.documentNumber, isNot(contains('SECRET123')));

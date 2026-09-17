@@ -31,9 +31,18 @@ class DocumentTile extends StatelessWidget {
 
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      leading: IconBadge(icon: document.category.icon, color: document.category.accentColor),
-      title: Text(document.title, style: AppTextStyles.cardTitle(colors.textPrimary)),
-      subtitle: Text(subtitle, style: AppTextStyles.secondary(colors.textSecondary)),
+      leading: IconBadge(
+        icon: document.category.icon,
+        color: document.category.accentColor,
+      ),
+      title: Text(
+        document.title,
+        style: AppTextStyles.cardTitle(colors.textPrimary),
+      ),
+      subtitle: Text(
+        subtitle,
+        style: AppTextStyles.secondary(colors.textSecondary),
+      ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -43,7 +52,9 @@ class DocumentTile extends StatelessWidget {
         ],
       ),
       onTap: () => Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => DocumentViewScreen(documentId: document.id)),
+        MaterialPageRoute(
+          builder: (_) => DocumentViewScreen(documentId: document.id),
+        ),
       ),
     );
   }

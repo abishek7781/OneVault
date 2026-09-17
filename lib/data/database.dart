@@ -33,7 +33,8 @@ class Documents extends Table {
   // that needs a modern-enough bundled SQLite on every platform and this
   // column is otherwise harmless. See DATABASE.md.
   TextColumn get filePath => text().nullable()();
-  IntColumn get reminderDaysBefore => integer().withDefault(const Constant(30))();
+  IntColumn get reminderDaysBefore =>
+      integer().withDefault(const Constant(30))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 
@@ -66,31 +67,31 @@ class AppDatabase extends _$AppDatabase {
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onCreate: (m) => m.createAll(),
-        onUpgrade: (m, from, to) async {
-          if (from < 2) {
-            await m.createTable(attachments);
-            // Carry forward any single legacy attachment into the new table.
-            final rows = await customSelect(
-              'SELECT id, file_path FROM documents WHERE file_path IS NOT NULL',
-            ).get();
-            const uuid = Uuid();
-            for (final row in rows) {
-              final documentId = row.read<String>('id');
-              final filePath = row.read<String>('file_path');
-              await into(attachments).insert(
-                AttachmentsCompanion.insert(
-                  id: uuid.v4(),
-                  documentId: documentId,
-                  filePath: filePath,
-                  fileName: p.basename(filePath),
-                  createdAt: DateTime.now(),
-                ),
-              );
-            }
-          }
-        },
-      );
+    onCreate: (m) => m.createAll(),
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.createTable(attachments);
+        // Carry forward any single legacy attachment into the new table.
+        final rows = await customSelect(
+          'SELECT id, file_path FROM documents WHERE file_path IS NOT NULL',
+        ).get();
+        const uuid = Uuid();
+        for (final row in rows) {
+          final documentId = row.read<String>('id');
+          final filePath = row.read<String>('file_path');
+          await into(attachments).insert(
+            AttachmentsCompanion.insert(
+              id: uuid.v4(),
+              documentId: documentId,
+              filePath: filePath,
+              fileName: p.basename(filePath),
+              createdAt: DateTime.now(),
+            ),
+          );
+        }
+      }
+    },
+  );
 }
 
 LazyDatabase _openConnection() {

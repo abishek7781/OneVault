@@ -36,10 +36,14 @@ class AttachmentRow extends StatelessWidget {
       ),
       trailing: onRemove == null
           ? Icon(Icons.chevron_right, color: mutedColor)
-          : IconButton(icon: Icon(Icons.close, color: textColor), onPressed: onRemove),
+          : IconButton(
+              icon: Icon(Icons.close, color: textColor),
+              onPressed: onRemove,
+            ),
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (_) => AttachmentPreviewScreen(filePath: filePath, fileName: fileName),
+          builder: (_) =>
+              AttachmentPreviewScreen(filePath: filePath, fileName: fileName),
         ),
       ),
     );

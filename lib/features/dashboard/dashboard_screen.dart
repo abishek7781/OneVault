@@ -25,7 +25,8 @@ class DashboardScreen extends ConsumerWidget {
     final documents = documentsAsync.valueOrNull ?? const <Document>[];
     final needsAttention = documents.where((doc) {
       final status = expiryStatusOf(doc);
-      return status == ExpiryStatus.expired || status == ExpiryStatus.expiringSoon;
+      return status == ExpiryStatus.expired ||
+          status == ExpiryStatus.expiringSoon;
     }).toList();
 
     return Scaffold(
@@ -43,9 +44,13 @@ class DashboardScreen extends ConsumerWidget {
       body: SafeArea(
         child: documentsAsync.when(
           data: (documents) => _DashboardBody(documents: documents),
-          loading: () => Center(child: CircularProgressIndicator(color: colors.primary)),
+          loading: () =>
+              Center(child: CircularProgressIndicator(color: colors.primary)),
           error: (error, _) => Center(
-            child: Text('Error: $error', style: AppTextStyles.body(colors.textPrimary)),
+            child: Text(
+              'Error: $error',
+              style: AppTextStyles.body(colors.textPrimary),
+            ),
           ),
         ),
       ),
@@ -69,7 +74,10 @@ void _showNotifications(BuildContext context, List<Document> items) {
                 children: [
                   Icon(Icons.notifications_outlined, color: colors.textPrimary),
                   const SizedBox(width: AppSpacing.s8),
-                  Text('Notifications', style: AppTextStyles.cardTitle(colors.textPrimary)),
+                  Text(
+                    'Notifications',
+                    style: AppTextStyles.cardTitle(colors.textPrimary),
+                  ),
                 ],
               ),
               const SizedBox(height: AppSpacing.s12),
@@ -175,7 +183,11 @@ class _DashboardBody extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
-                child: _StatCard(label: 'Expired', count: expired.length, color: colors.error),
+                child: _StatCard(
+                  label: 'Expired',
+                  count: expired.length,
+                  color: colors.error,
+                ),
               ),
               const SizedBox(width: AppSpacing.s12),
               Expanded(
@@ -202,7 +214,8 @@ class _DashboardBody extends ConsumerWidget {
           trailing: documents.isEmpty
               ? null
               : TextButton(
-                  onPressed: () => ref.read(homeTabIndexProvider.notifier).state = 1,
+                  onPressed: () =>
+                      ref.read(homeTabIndexProvider.notifier).state = 1,
                   child: const Text('View all'),
                 ),
         ),
@@ -224,7 +237,12 @@ class _DashboardBody extends ConsumerWidget {
                 for (var i = 0; i < preview.length; i++) ...[
                   DocumentTile(preview[i]),
                   if (i != preview.length - 1)
-                    Divider(height: 1, color: colors.border, indent: 16, endIndent: 16),
+                    Divider(
+                      height: 1,
+                      color: colors.border,
+                      indent: 16,
+                      endIndent: 16,
+                    ),
                 ],
               ],
             ),
@@ -283,7 +301,10 @@ class _VaultHero extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [colors.primary, Color.lerp(colors.primary, Colors.black, 0.35)!],
+          colors: [
+            colors.primary,
+            Color.lerp(colors.primary, Colors.black, 0.35)!,
+          ],
         ),
       ),
       child: Row(
@@ -301,7 +322,9 @@ class _VaultHero extends StatelessWidget {
                 const SizedBox(height: AppSpacing.s4),
                 Text(
                   'Store. Track. Be Reminded.',
-                  style: AppTextStyles.secondary(colors.onPrimary.withValues(alpha: 0.85)),
+                  style: AppTextStyles.secondary(
+                    colors.onPrimary.withValues(alpha: 0.85),
+                  ),
                 ),
               ],
             ),
@@ -350,16 +373,25 @@ void _showComingSoon(BuildContext context) {
     builder: (context) => AlertDialog(
       icon: const Icon(Icons.document_scanner_outlined),
       title: const Text('Coming soon'),
-      content: const Text('Document scanning isn\'t available yet — check back in a future update.'),
+      content: const Text(
+        'Document scanning isn\'t available yet — check back in a future update.',
+      ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('OK')),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('OK'),
+        ),
       ],
     ),
   );
 }
 
 class _StatCard extends StatelessWidget {
-  const _StatCard({required this.label, required this.count, required this.color});
+  const _StatCard({
+    required this.label,
+    required this.count,
+    required this.color,
+  });
 
   final String label;
   final int count;
@@ -369,7 +401,10 @@ class _StatCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     return AppCard(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s16, horizontal: AppSpacing.s8),
+      padding: const EdgeInsets.symmetric(
+        vertical: AppSpacing.s16,
+        horizontal: AppSpacing.s8,
+      ),
       color: color.withValues(alpha: 0.10),
       borderColor: color.withValues(alpha: 0.28),
       child: Column(
@@ -407,7 +442,12 @@ class _SectionHeader extends StatelessWidget {
     final colors = context.colors;
     return Row(
       children: [
-        Expanded(child: Text(title, style: AppTextStyles.sectionHeading(colors.textSecondary))),
+        Expanded(
+          child: Text(
+            title,
+            style: AppTextStyles.sectionHeading(colors.textSecondary),
+          ),
+        ),
         ?trailing,
       ],
     );
@@ -425,7 +465,10 @@ class _EmptyDashboard extends StatelessWidget {
         children: [
           IconBadge(icon: Icons.folder_open, color: colors.primary, size: 56),
           const SizedBox(height: AppSpacing.s16),
-          Text('No documents yet', style: AppTextStyles.cardTitle(colors.textPrimary)),
+          Text(
+            'No documents yet',
+            style: AppTextStyles.cardTitle(colors.textPrimary),
+          ),
           const SizedBox(height: AppSpacing.s8),
           Text(
             'Add your first document to see it here.',

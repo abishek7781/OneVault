@@ -7,12 +7,20 @@ class AppTextStyles {
   AppTextStyles._();
 
   /// The large "Good morning, Abishek" dashboard greeting.
-  static TextStyle greeting(Color color) =>
-      TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: color, height: 1.2);
+  static TextStyle greeting(Color color) => TextStyle(
+    fontSize: 26,
+    fontWeight: FontWeight.w700,
+    color: color,
+    height: 1.2,
+  );
 
   /// Screen titles ("Documents", "Settings").
-  static TextStyle screenTitle(Color color) =>
-      TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: color, height: 1.2);
+  static TextStyle screenTitle(Color color) => TextStyle(
+    fontSize: 22,
+    fontWeight: FontWeight.w700,
+    color: color,
+    height: 1.2,
+  );
 
   /// Small uppercase eyebrow-style section labels ("UPCOMING EXPIRY").
   static TextStyle sectionHeading(Color color) => TextStyle(
@@ -23,16 +31,28 @@ class AppTextStyles {
   );
 
   /// A list row / card's primary label ("Driving License").
-  static TextStyle cardTitle(Color color) =>
-      TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: color, height: 1.3);
+  static TextStyle cardTitle(Color color) => TextStyle(
+    fontSize: 16,
+    fontWeight: FontWeight.w600,
+    color: color,
+    height: 1.3,
+  );
 
   /// Ordinary paragraph/body text.
-  static TextStyle body(Color color) =>
-      TextStyle(fontSize: 15, fontWeight: FontWeight.w400, color: color, height: 1.4);
+  static TextStyle body(Color color) => TextStyle(
+    fontSize: 15,
+    fontWeight: FontWeight.w400,
+    color: color,
+    height: 1.4,
+  );
 
   /// Secondary/supporting information under a title ("Expires Sep 18, 2026").
-  static TextStyle secondary(Color color) =>
-      TextStyle(fontSize: 13, fontWeight: FontWeight.w400, color: color, height: 1.35);
+  static TextStyle secondary(Color color) => TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w400,
+    color: color,
+    height: 1.35,
+  );
 
   /// Small labels and stat captions.
   static TextStyle caption(Color color) =>

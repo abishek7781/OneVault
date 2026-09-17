@@ -3,13 +3,28 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../providers/lock_providers.dart';
 import '../../providers/settings_providers.dart';
-import '../../theme/app_background.dart';
-import '../../theme/glass_card.dart';
-import '../../theme/glass_theme.dart';
-import '../../theme/icon_badge.dart';
-import '../../theme/tap_depth.dart';
+import '../../services/store_service.dart';
+import '../../theme/app_card.dart';
+import '../../theme/app_colors.dart';
+import '../../theme/app_radius.dart';
+import '../../theme/app_spacing.dart';
+import '../../theme/app_text_styles.dart';
 import '../backup/backup_screen.dart';
-import 'user_guide_screen.dart';
+import '../documents/document_category_labels.dart';
+import 'about_screen.dart';
+import 'auto_lock_screen.dart';
+import 'default_category_screen.dart';
+import 'language_screen.dart';
+import 'profile_screen.dart';
+import 'reminders_settings_screen.dart';
+import 'text_size_screen.dart';
+
+const _autoLockLabels = <int, String>{
+  0: 'Immediately',
+  1: 'After 1 minute',
+  5: 'After 5 minutes',
+  15: 'After 15 minutes',
+};
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -19,54 +34,93 @@ class SettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  bool? _biometricsDeviceAvailable;
+
+  @override
+  void initState() {
+    super.initState();
+    ref.read(appLockServiceProvider).canUseBiometrics().then((available) {
+      if (mounted) setState(() => _biometricsDeviceAvailable = available);
+    });
+  }
+
   void _showMessage(String message, {bool isError = false}) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: isError ? Theme.of(context).colorScheme.error : null,
+        backgroundColor: isError ? context.colors.error : null,
       ),
     );
-  }
-
-  Future<void> _changeName() async {
-    final current = ref.read(userNameProvider) ?? '';
-    final name = await showDialog<String>(
-      context: context,
-      builder: (context) => _TextFieldDialog(
-        title: 'Your name',
-        label: 'Name',
-        initialValue: current,
-      ),
-    );
-    if (name == null || name.trim().isEmpty) return;
-
-    await ref.read(settingsServiceProvider).setUserName(name.trim());
-    ref.read(userNameProvider.notifier).state = name.trim();
-    if (mounted) _showMessage('Name updated.');
   }
 
   Future<void> _changePin() async {
     final currentPin = await showDialog<String>(
       context: context,
-      builder: (context) => const _PinDialog(title: 'Current PIN', requireConfirmation: false),
+      builder: (context) =>
+          const _PinDialog(title: 'Current PIN', requireConfirmation: false),
     );
     if (currentPin == null) return;
 
     final ok = await ref.read(appLockServiceProvider).verifyPin(currentPin);
     if (!mounted) return;
     if (!ok) {
-      _showMessage('Incorrect PIN.', isError: true);
+      _showMessage('Current PIN is incorrect.', isError: true);
       return;
     }
 
     final newPin = await showDialog<String>(
       context: context,
-      builder: (context) => const _PinDialog(title: 'New PIN', requireConfirmation: true),
+      builder: (context) =>
+          const _PinDialog(title: 'New PIN', requireConfirmation: true),
     );
     if (newPin == null) return;
 
-    await ref.read(appLockServiceProvider).setPin(newPin);
-    if (mounted) _showMessage('PIN updated.');
+    try {
+      await ref.read(appLockServiceProvider).setPin(newPin);
+      if (mounted) _showMessage('PIN updated.');
+    } catch (_) {
+      if (mounted) {
+        _showMessage('Unable to update PIN. Please try again.', isError: true);
+      }
+    }
+  }
+
+  Future<void> _toggleBiometrics(bool enabled) async {
+    ref.read(biometricsEnabledProvider.notifier).state = enabled;
+    await ref.read(settingsServiceProvider).setBiometricsEnabled(enabled);
+  }
+
+  Future<void> _rateApp() async {
+    final result = await ref.read(storeServiceProvider).openStoreListing();
+    if (!mounted) return;
+    switch (result) {
+      case StoreOpenResult.opened:
+        break;
+      case StoreOpenResult.unavailable:
+        _showMessage("OneVault isn't published yet — check back soon.");
+      case StoreOpenResult.failed:
+        _showMessage('Unable to open the app store.', isError: true);
+    }
+  }
+
+  Future<void> _sendFeedback() async {
+    final version =
+        ref.read(packageInfoProvider).valueOrNull?.version ?? '1.0.0';
+    final result = await ref
+        .read(storeServiceProvider)
+        .sendFeedback(appVersion: version);
+    if (!mounted) return;
+    switch (result) {
+      case FeedbackOpenResult.opened:
+        break;
+      case FeedbackOpenResult.noMailClient:
+        _showMessage(
+          'No email app is available on this device.',
+          isError: true,
+        );
+      case FeedbackOpenResult.failed:
+        _showMessage('Unable to open your email app.', isError: true);
+    }
   }
 
   void _lockNow() {
@@ -75,132 +129,415 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = ref.watch(glassColorsProvider);
-    final isDark = ref.watch(isDarkModeProvider);
-    final themeMode = ref.watch(themeModeProvider);
+    final colors = context.colors;
     final name = ref.watch(userNameProvider);
+    final email = ref.watch(userEmailProvider);
+    final themeMode = ref.watch(themeModeProvider);
+    final textScale = ref.watch(textScaleProvider);
+    final biometricsEnabled = ref.watch(biometricsEnabledProvider);
+    final autoLockMinutes = ref.watch(autoLockMinutesProvider);
+    final defaultCategory = ref.watch(defaultCategoryProvider);
+    final language = ref.watch(languageProvider);
+    final packageInfo = ref.watch(packageInfoProvider).valueOrNull;
+    final biometricsDeviceAvailable = _biometricsDeviceAvailable;
 
     return Scaffold(
-      extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        title: const Text('Settings'),
-        backgroundColor: Colors.transparent,
-        foregroundColor: colors.text,
-        elevation: 0,
-      ),
-      body: AppBackground(
-        child: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              GlassCard(
-                child: Row(
-                  children: [
-                    IconBadge(icon: Icons.person_outline, color: colors.text, size: 48),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Text(
-                        (name == null || name.isEmpty) ? 'Add your name' : name,
-                        style: TextStyle(
-                          color: colors.text,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.s16,
+            AppSpacing.s16,
+            AppSpacing.s16,
+            AppSpacing.s32,
+          ),
+          children: [
+            Text(
+              'Settings',
+              style: TextStyle(
+                fontSize: 30,
+                fontWeight: FontWeight.w800,
+                color: colors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.s4),
+            Text(
+              'Manage your account, security and app preferences.',
+              style: AppTextStyles.secondary(colors.textSecondary),
+            ),
+            const SizedBox(height: AppSpacing.s24),
+            AppCard(
+              onTap: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const ProfileScreen())),
+              child: Row(
+                children: [
+                  _Avatar(name: name),
+                  const SizedBox(width: AppSpacing.s16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          (name == null || name.trim().isEmpty)
+                              ? 'Add your name'
+                              : name.trim(),
+                          style: AppTextStyles.cardTitle(colors.textPrimary),
                         ),
+                        Text(
+                          (email == null || email.trim().isEmpty)
+                              ? 'Add your email'
+                              : email.trim(),
+                          style: AppTextStyles.secondary(colors.textSecondary),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.chevron_right, color: colors.textTertiary),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.s24),
+            _SectionHeading(icon: Icons.palette_outlined, label: 'Appearance'),
+            const SizedBox(height: AppSpacing.s8),
+            AppCard(
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(AppSpacing.s16),
+                    child: _SettingsRowContent(
+                      icon: Icons.wb_sunny_outlined,
+                      iconColor: colors.primary,
+                      title: 'Theme',
+                      subtitle: 'Follow your device settings',
+                      trailing: _ThemeSegmentedControl(
+                        selected: themeMode,
+                        onChanged: (mode) {
+                          ref.read(themeModeProvider.notifier).state = mode;
+                          ref.read(settingsServiceProvider).setThemeMode(mode);
+                          final resolvedIsDark = mode == ThemeMode.system
+                              ? MediaQuery.platformBrightnessOf(context) ==
+                                    Brightness.dark
+                              : mode == ThemeMode.dark;
+                          ref.read(isDarkModeProvider.notifier).state =
+                              resolvedIsDark;
+                        },
                       ),
                     ),
-                    IconButton(
-                      onPressed: _changeName,
-                      icon: Icon(Icons.edit_outlined, color: colors.text),
+                  ),
+                  Divider(
+                    height: 1,
+                    color: colors.border,
+                    indent: 16,
+                    endIndent: 16,
+                  ),
+                  _SettingsRow(
+                    icon: Icons.format_size,
+                    iconColor: colors.textSecondary,
+                    title: 'Text size',
+                    subtitle: 'Adjust app text size',
+                    trailingText: textScale.label,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const TextSizeScreen()),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 24),
-              _SectionLabel('Appearance', colors: colors),
-              const SizedBox(height: 8),
-              GlassCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        IconBadge(
-                          icon: isDark ? Icons.dark_mode_outlined : Icons.light_mode_outlined,
-                          color: colors.text,
-                        ),
-                        const SizedBox(width: 16),
-                        Text('Appearance', style: TextStyle(color: colors.text)),
-                      ],
+            ),
+            const SizedBox(height: AppSpacing.s24),
+            _SectionHeading(
+              icon: Icons.shield_outlined,
+              label: 'Data & Security',
+            ),
+            const SizedBox(height: AppSpacing.s8),
+            AppCard(
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  _SettingsRow(
+                    icon: Icons.cloud_outlined,
+                    iconColor: colors.primary,
+                    title: 'Backup & Restore',
+                    subtitle: 'Keep your data safe',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const BackupScreen()),
                     ),
-                    const SizedBox(height: 12),
-                    SegmentedButton<ThemeMode>(
-                      segments: const [
-                        ButtonSegment(value: ThemeMode.system, label: Text('System')),
-                        ButtonSegment(value: ThemeMode.light, label: Text('Light')),
-                        ButtonSegment(value: ThemeMode.dark, label: Text('Dark')),
-                      ],
-                      selected: {themeMode},
-                      onSelectionChanged: (selection) {
-                        final mode = selection.first;
-                        ref.read(themeModeProvider.notifier).state = mode;
-                        ref.read(settingsServiceProvider).setThemeMode(mode);
-                        final resolvedIsDark = mode == ThemeMode.system
-                            ? MediaQuery.platformBrightnessOf(context) == Brightness.dark
-                            : mode == ThemeMode.dark;
-                        ref.read(isDarkModeProvider.notifier).state = resolvedIsDark;
-                      },
+                  ),
+                  Divider(
+                    height: 1,
+                    color: colors.border,
+                    indent: 16,
+                    endIndent: 16,
+                  ),
+                  _SettingsRow(
+                    icon: Icons.lock_outline,
+                    iconColor: colors.success,
+                    title: 'Change PIN',
+                    subtitle: 'Update your security PIN',
+                    onTap: _changePin,
+                  ),
+                  Divider(
+                    height: 1,
+                    color: colors.border,
+                    indent: 16,
+                    endIndent: 16,
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(AppSpacing.s16),
+                    child: _SettingsRowContent(
+                      icon: Icons.fingerprint,
+                      iconColor: const Color(0xFF9B6BD9),
+                      title: 'Use Biometrics',
+                      subtitle: biometricsDeviceAvailable == false
+                          ? "Not available on this device"
+                          : 'Face ID / Touch ID',
+                      trailing: Switch(
+                        value:
+                            biometricsEnabled &&
+                            biometricsDeviceAvailable != false,
+                        onChanged: biometricsDeviceAvailable == false
+                            ? null
+                            : _toggleBiometrics,
+                      ),
                     ),
-                  ],
-                ),
+                  ),
+                  Divider(
+                    height: 1,
+                    color: colors.border,
+                    indent: 16,
+                    endIndent: 16,
+                  ),
+                  _SettingsRow(
+                    icon: Icons.timer_outlined,
+                    iconColor: colors.error,
+                    title: 'Auto Lock',
+                    subtitle: 'Automatically lock the app',
+                    trailingText: _autoLockLabels[autoLockMinutes],
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const AutoLockScreen()),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 24),
-              _SectionLabel('Data & Security', colors: colors),
-              const SizedBox(height: 8),
-              TapDepth(
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const BackupScreen()),
-                ),
-                child: _SettingsRow(
-                  icon: Icons.backup_outlined,
-                  label: 'Backup & restore',
-                  colors: colors,
-                ),
+            ),
+            const SizedBox(height: AppSpacing.s24),
+            _SectionHeading(icon: Icons.tune, label: 'Preferences'),
+            const SizedBox(height: AppSpacing.s8),
+            AppCard(
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  _SettingsRow(
+                    icon: Icons.notifications_outlined,
+                    iconColor: colors.warning,
+                    title: 'Reminders',
+                    subtitle: 'Manage notification settings',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const RemindersSettingsScreen(),
+                      ),
+                    ),
+                  ),
+                  Divider(
+                    height: 1,
+                    color: colors.border,
+                    indent: 16,
+                    endIndent: 16,
+                  ),
+                  _SettingsRow(
+                    icon: Icons.description_outlined,
+                    iconColor: colors.primary,
+                    title: 'Default Document Category',
+                    subtitle: 'Set a default category',
+                    trailingText: defaultCategory?.label ?? 'None',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const DefaultCategoryScreen(),
+                      ),
+                    ),
+                  ),
+                  Divider(
+                    height: 1,
+                    color: colors.border,
+                    indent: 16,
+                    endIndent: 16,
+                  ),
+                  _SettingsRow(
+                    icon: Icons.language_outlined,
+                    iconColor: const Color(0xFF9B6BD9),
+                    title: 'Language',
+                    subtitle: 'Choose your preferred language',
+                    trailingText: language == 'en' ? 'English' : language,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const LanguageScreen()),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 12),
-              TapDepth(
-                onTap: _changePin,
-                child: _SettingsRow(
-                  icon: Icons.password_outlined,
-                  label: 'Change PIN',
-                  colors: colors,
-                ),
+            ),
+            const SizedBox(height: AppSpacing.s24),
+            _SectionHeading(icon: Icons.info_outline, label: 'About'),
+            const SizedBox(height: AppSpacing.s8),
+            AppCard(
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  _SettingsRow(
+                    icon: Icons.info_outline,
+                    iconColor: colors.primary,
+                    title: 'App Version',
+                    subtitle: packageInfo == null
+                        ? 'OneVault'
+                        : 'OneVault v${packageInfo.version}',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const AboutScreen()),
+                    ),
+                  ),
+                  Divider(
+                    height: 1,
+                    color: colors.border,
+                    indent: 16,
+                    endIndent: 16,
+                  ),
+                  _SettingsRow(
+                    icon: Icons.star_outline,
+                    iconColor: colors.success,
+                    title: 'Rate OneVault',
+                    subtitle: 'Support us on the App Store',
+                    onTap: _rateApp,
+                  ),
+                  Divider(
+                    height: 1,
+                    color: colors.border,
+                    indent: 16,
+                    endIndent: 16,
+                  ),
+                  _SettingsRow(
+                    icon: Icons.chat_bubble_outline,
+                    iconColor: colors.error,
+                    title: 'Send Feedback',
+                    subtitle: 'Help us improve',
+                    onTap: _sendFeedback,
+                  ),
+                ],
               ),
-              const SizedBox(height: 12),
-              TapDepth(
-                onTap: _lockNow,
-                child: _SettingsRow(
-                  icon: Icons.lock_outline,
-                  label: 'Lock now',
-                  colors: colors,
-                ),
+            ),
+            const SizedBox(height: AppSpacing.s24),
+            AppCard(
+              color: colors.error.withValues(alpha: 0.08),
+              borderColor: colors.error.withValues(alpha: 0.24),
+              onTap: _lockNow,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.lock_outline, color: colors.error, size: 20),
+                  const SizedBox(width: AppSpacing.s8),
+                  Text(
+                    'Lock OneVault',
+                    style: AppTextStyles.buttonLabel(colors.error),
+                  ),
+                ],
               ),
-              const SizedBox(height: 24),
-              _SectionLabel('Help', colors: colors),
-              const SizedBox(height: 8),
-              TapDepth(
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const UserGuideScreen()),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Avatar extends StatelessWidget {
+  const _Avatar({required this.name});
+
+  final String? name;
+
+  String get _initials {
+    final trimmed = name?.trim() ?? '';
+    if (trimmed.isEmpty) return '?';
+    final parts = trimmed
+        .split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty)
+        .toList();
+    if (parts.length == 1) return parts.first.substring(0, 1).toUpperCase();
+    return (parts.first.substring(0, 1) + parts.last.substring(0, 1))
+        .toUpperCase();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return CircleAvatar(
+      radius: 26,
+      backgroundColor: colors.primary.withValues(alpha: 0.14),
+      child: Text(
+        _initials,
+        style: AppTextStyles.cardTitle(colors.primary).copyWith(fontSize: 18),
+      ),
+    );
+  }
+}
+
+class _SectionHeading extends StatelessWidget {
+  const _SectionHeading({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Row(
+      children: [
+        Icon(icon, size: 16, color: colors.textSecondary),
+        const SizedBox(width: AppSpacing.s8),
+        Text(label, style: AppTextStyles.sectionHeading(colors.textSecondary)),
+      ],
+    );
+  }
+}
+
+/// A tappable row: icon badge, title/subtitle, and either a trailing value
+/// string + chevron, or nothing (when only the chevron is needed).
+class _SettingsRow extends StatelessWidget {
+  const _SettingsRow({
+    required this.icon,
+    required this.iconColor,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.trailingText,
+  });
+
+  final IconData icon;
+  final Color iconColor;
+  final String title;
+  final String subtitle;
+  final String? trailingText;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.s16),
+        child: _SettingsRowContent(
+          icon: icon,
+          iconColor: iconColor,
+          title: title,
+          subtitle: subtitle,
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (trailingText != null) ...[
+                Text(
+                  trailingText!,
+                  style: AppTextStyles.secondary(colors.textSecondary),
                 ),
-                child: _SettingsRow(
-                  icon: Icons.menu_book_outlined,
-                  label: 'User guide',
-                  colors: colors,
-                ),
-              ),
-              const SizedBox(height: 24),
-              Center(
-                child: Text('OneVault · Version 1.0.0', style: TextStyle(color: colors.textMuted)),
-              ),
+                const SizedBox(width: AppSpacing.s4),
+              ],
+              Icon(Icons.chevron_right, color: colors.textTertiary),
             ],
           ),
         ),
@@ -209,90 +546,117 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 }
 
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel(this.title, {required this.colors});
+/// The shared visual content (icon badge + title/subtitle + trailing) used
+/// by both [_SettingsRow] and the two rows ("Theme", "Use Biometrics")
+/// that need a non-chevron trailing control instead.
+class _SettingsRowContent extends StatelessWidget {
+  const _SettingsRowContent({
+    required this.icon,
+    required this.iconColor,
+    required this.title,
+    required this.subtitle,
+    required this.trailing,
+  });
 
+  final IconData icon;
+  final Color iconColor;
   final String title;
-  final GlassColors colors;
+  final String subtitle;
+  final Widget trailing;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 4),
-      child: Text(
-        title.toUpperCase(),
-        style: TextStyle(
-          color: colors.textMuted,
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.8,
+    final colors = context.colors;
+    return Row(
+      children: [
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: iconColor.withValues(alpha: 0.14),
+            borderRadius: AppRadius.mdRadius,
+          ),
+          alignment: Alignment.center,
+          child: Icon(icon, color: iconColor, size: 20),
         ),
-      ),
+        const SizedBox(width: AppSpacing.s16),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: AppTextStyles.body(
+                  colors.textPrimary,
+                ).copyWith(fontWeight: FontWeight.w600),
+              ),
+              Text(
+                subtitle,
+                style: AppTextStyles.secondary(colors.textSecondary),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: AppSpacing.s8),
+        trailing,
+      ],
     );
   }
 }
 
-class _SettingsRow extends StatelessWidget {
-  const _SettingsRow({required this.icon, required this.label, required this.colors});
+class _ThemeSegmentedControl extends StatelessWidget {
+  const _ThemeSegmentedControl({
+    required this.selected,
+    required this.onChanged,
+  });
 
-  final IconData icon;
-  final String label;
-  final GlassColors colors;
+  final ThemeMode selected;
+  final ValueChanged<ThemeMode> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    return GlassCard(
+    final colors = context.colors;
+    return Container(
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(
+        color: colors.background,
+        borderRadius: AppRadius.pillRadius,
+      ),
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          IconBadge(icon: icon, color: colors.text, size: 36),
-          const SizedBox(width: 16),
-          Expanded(child: Text(label, style: TextStyle(color: colors.text))),
-          Icon(Icons.chevron_right, color: colors.textMuted),
+          for (final mode in ThemeMode.values) _segment(context, colors, mode),
         ],
       ),
     );
   }
-}
 
-class _TextFieldDialog extends StatefulWidget {
-  const _TextFieldDialog({required this.title, required this.label, this.initialValue = ''});
-
-  final String title;
-  final String label;
-  final String initialValue;
-
-  @override
-  State<_TextFieldDialog> createState() => _TextFieldDialogState();
-}
-
-class _TextFieldDialogState extends State<_TextFieldDialog> {
-  late final _controller = TextEditingController(text: widget.initialValue);
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(widget.title),
-      content: TextField(
-        controller: _controller,
-        textCapitalization: TextCapitalization.words,
-        autofocus: true,
-        decoration: InputDecoration(labelText: widget.label),
-        textInputAction: TextInputAction.done,
-        onSubmitted: (value) => Navigator.of(context).pop(value),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop(_controller.text),
-          child: const Text('Save'),
+  Widget _segment(BuildContext context, OneVaultColors colors, ThemeMode mode) {
+    final isSelected = mode == selected;
+    final label = switch (mode) {
+      ThemeMode.system => 'System',
+      ThemeMode.light => 'Light',
+      ThemeMode.dark => 'Dark',
+    };
+    return GestureDetector(
+      onTap: () => onChanged(mode),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.s12,
+          vertical: AppSpacing.s8,
         ),
-      ],
+        decoration: BoxDecoration(
+          color: isSelected ? colors.primary : Colors.transparent,
+          borderRadius: AppRadius.pillRadius,
+        ),
+        child: Text(
+          label,
+          style: AppTextStyles.caption(
+            isSelected ? colors.onPrimary : colors.textSecondary,
+          ).copyWith(fontWeight: FontWeight.w600),
+        ),
+      ),
     );
   }
 }
@@ -376,12 +740,18 @@ class _PinDialogState extends State<_PinDialog> {
           ],
           if (_error != null) ...[
             const SizedBox(height: 12),
-            Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            Text(
+              _error!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
           ],
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
         FilledButton(onPressed: _submit, child: const Text('Continue')),
       ],
     );

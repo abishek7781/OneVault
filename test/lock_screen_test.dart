@@ -44,7 +44,10 @@ void main() {
 
     expect(find.text('Welcome to OneVault'), findsOneWidget);
 
-    await tester.enterText(find.widgetWithText(TextField, 'Your name'), 'Abishek');
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Your name'),
+      'Abishek',
+    );
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
 
@@ -68,7 +71,9 @@ void main() {
     expect(container.read(userNameProvider), 'Abishek');
   });
 
-  testWidgets('empty name on setup shows an error and does not unlock', (tester) async {
+  testWidgets('empty name on setup shows an error and does not unlock', (
+    tester,
+  ) async {
     final container = ProviderContainer();
     addTearDown(container.dispose);
 
@@ -87,7 +92,9 @@ void main() {
     expect(container.read(isUnlockedProvider), isFalse);
   });
 
-  testWidgets('mismatched PINs on setup show an error and do not unlock', (tester) async {
+  testWidgets('mismatched PINs on setup show an error and do not unlock', (
+    tester,
+  ) async {
     final container = ProviderContainer();
     addTearDown(container.dispose);
 
@@ -99,7 +106,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.widgetWithText(TextField, 'Your name'), 'Abishek');
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Your name'),
+      'Abishek',
+    );
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
 

@@ -586,3 +586,89 @@ icon layers).
 
 Date:
 2026-09-17
+
+---
+
+Decision:
+The Settings redesign's "Language" screen persists a language preference
+but only offers English, and explicitly says so, rather than building
+out full localization (ARB files, `AppLocalizations`, wrapping every
+hardcoded string across every screen) or silently pretending a language
+picker would translate anything.
+
+Reason:
+OneVault has zero localization infrastructure today — no
+`flutter_localizations`, no ARB files, no `Intl.message` calls anywhere.
+Retrofitting real i18n means touching nearly every screen in the app to
+replace hardcoded strings, which is a large, separate undertaking on its
+own and out of scope for a Settings-screen pass. The alternative —
+showing a language picker that does nothing when changed — would be
+actively misleading. Persisting the choice now means a future
+localization pass can read it immediately instead of also needing to add
+the preference itself.
+
+Date:
+2026-09-17
+
+---
+
+Decision:
+"Use Biometrics" is a new explicit user preference
+(`SettingsService.getBiometricsEnabled/setBiometricsEnabled`), layered on
+top of the existing `AppLockService.canUseBiometrics()` device-capability
+check rather than replacing it. The lock screen's auto-prompt now
+requires both.
+
+Reason:
+Previously, biometric unlock auto-triggered on every app open whenever
+the *device* supported it, with no way for the user to opt out short of
+disabling Face ID/Touch ID system-wide. The Settings redesign's "Use
+Biometrics" toggle needed to be a real, working switch, which means a
+separate persisted "does the user want this" bit distinct from "can the
+hardware do this."
+
+Date:
+2026-09-17
+
+---
+
+Decision:
+Auto Lock (Immediately/1/5/15 minutes) is enforced inside `VeyraApp`'s
+existing `WidgetsBindingObserver` in main.dart (already there for the
+OS-brightness-change bridge), rather than a new, separate lock-lifecycle
+service/observer.
+
+Reason:
+The task brief explicitly warned against a second, competing lock
+system. `didChangeAppLifecycleState` records a timestamp when the app is
+backgrounded (`AppLifecycleState.paused`) and, on `resumed`, compares
+elapsed time against the configured threshold before flipping
+`isUnlockedProvider` back to false — reusing the same provider and the
+same observer instance that already exists for theme-change handling,
+rather than introducing a parallel mechanism that could disagree with it.
+
+Date:
+2026-09-17
+
+---
+
+Decision:
+Rate OneVault / Send Feedback are real (`StoreService`, using the new
+`url_launcher` dependency), but the app store listing is genuinely
+absent — OneVault isn't published. Rather than hardcode a fake/broken
+store URL, `StoreService.openStoreListing()` returns a distinct
+"unavailable" result the UI turns into an honest "not published yet"
+message; Android at least resolves against the real `applicationId`
+(`com.veyra.veyra`) so it starts working the moment the app is
+published, while iOS has no App Store ID configured at all yet
+(`AppConfig.iosAppStoreId` is empty, by design).
+
+Reason:
+Matches the task brief's explicit instruction not to crash or silently
+no-op when store functionality is unavailable, without inventing a
+listing that doesn't exist. `AppConfig` centralizes both this and the
+feedback flow's placeholder support email so they're easy to fill in
+with real values before shipping, instead of buried inline.
+
+Date:
+2026-09-17

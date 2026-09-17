@@ -58,17 +58,16 @@ class GlassCard extends ConsumerWidget {
               borderRadius: radius,
               color: colors.cardFill,
               border: Border.all(
-                color: glow != null ? glow.withValues(alpha: 0.45) : colors.cardBorder,
+                color: glow != null
+                    ? glow.withValues(alpha: 0.45)
+                    : colors.cardBorder,
                 width: glow != null ? 1.4 : 1,
               ),
             ),
             // Innermost, directly wrapping `child` — gives descendants
             // (e.g. ListTile) a Material to paint ink splashes on with no
             // colored box in between, which would otherwise hide them.
-            child: Material(
-              type: MaterialType.transparency,
-              child: child,
-            ),
+            child: Material(type: MaterialType.transparency, child: child),
           ),
         ),
       ),
