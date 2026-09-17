@@ -46,3 +46,9 @@ app.*.map.json
 
 # Local Claude Code session state
 .claude/
+
+# Internal working docs — kept locally for development continuity, not
+# published to the public repo.
+/PROJECT_PLAN.md
+/DECISIONS.md
+/CHANGELOG.md

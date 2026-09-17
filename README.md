@@ -46,8 +46,6 @@ a single codebase.
 - Light / Dark / System theming, adjustable text size, a document search
   and category filters, and a fully non-glassmorphic, custom design system
 
-See [CHANGELOG.md](CHANGELOG.md) for the full history of what's been built.
-
 ## Tech stack
 
 | Concern              | Choice                                          |
@@ -63,8 +61,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the full history of what's been built.
 | File picking          | `file_picker`                                     |
 
 Full dependency list: [`pubspec.yaml`](pubspec.yaml). Architectural
-rationale for these choices: [ARCHITECTURE.md](ARCHITECTURE.md) and
-[DECISIONS.md](DECISIONS.md).
+rationale for these choices: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ---
 
@@ -305,21 +302,16 @@ before making non-trivial changes:
 
 | File | What's in it |
 |---|---|
-| [PROJECT_PLAN.md](PROJECT_PLAN.md) | Build phases completed, and what's left before a real store release |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Layering (UI → providers → repositories → data), why Riverpod/Drift |
 | [DATABASE.md](DATABASE.md) | Schema, migrations |
 | [SECURITY.md](SECURITY.md) | What's encrypted, what isn't, and why; known gaps |
 | [BACKUP_FORMAT.md](BACKUP_FORMAT.md) | The backup file format and its versioning |
 | [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) | Colors, typography, spacing, shared components |
-| [DECISIONS.md](DECISIONS.md) | A running log of non-obvious decisions and *why* — the most important file if you're wondering "why is this built this way?" |
-| [CHANGELOG.md](CHANGELOG.md) | Chronological log of what shipped |
 
 ## Known limitations / release readiness
 
 The app **builds and runs successfully on every target**, but is not yet
-submitted to any app store. See
-[PROJECT_PLAN.md](PROJECT_PLAN.md#app-store--play-store-submission) for
-the full checklist, in short:
+submitted to any app store:
 
 - Android release builds are currently signed with the **debug key** — a
   real release keystore needs to be generated before a Play Store upload.
@@ -331,15 +323,16 @@ the full checklist, in short:
 
 ## Contributing
 
-1. Read [DECISIONS.md](DECISIONS.md) first — many things that look like
-   they could be "simplified" were built the way they are for a specific,
-   documented reason (native build/signing constraints, a real bug that
-   was fixed a particular way, a platform limitation, etc.).
+1. Skim [ARCHITECTURE.md](ARCHITECTURE.md), [DATABASE.md](DATABASE.md),
+   and [SECURITY.md](SECURITY.md) first — several things that look like
+   they could be "simplified" (pure-Dart encryption instead of a native
+   crypto dependency, plaintext vs. encrypted columns, the backup format)
+   were built the way they are for a specific reason covered there.
 2. Keep changes small and focused; update the relevant `.md` doc alongside
-   a non-trivial code change, the same way the existing history does.
+   a non-trivial code change.
 3. Before committing: `dart format .`, `flutter analyze`, `flutter test` —
    all three should be clean.
 4. This project deliberately avoids adding new native/runtime
    dependencies casually, given this app's history of native build/signing
-   issues across 5 platforms — if a change needs one, explain why in
-   DECISIONS.md.
+   issues across 5 platforms — if a change needs one, explain why in the
+   PR description.
