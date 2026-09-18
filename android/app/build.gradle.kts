@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.veyra.veyra"
+    namespace = "com.onevault.abi"
     // Overridden above flutter.compileSdkVersion (34): file_picker's
     // transitive flutter_plugin_android_lifecycle dependency requires
     // compiling against API 36+. Independent of minSdk/targetSdk below.
@@ -21,7 +21,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.veyra.veyra"
+        applicationId = "com.onevault.abi"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
