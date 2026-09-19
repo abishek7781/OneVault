@@ -22,6 +22,7 @@ import '../../theme/app_text_styles.dart';
 import '../../theme/icon_badge.dart';
 import 'attachment_row.dart';
 import 'document_category_labels.dart';
+import 'document_scan.dart';
 
 /// A file attached in this editing session. [id] is null for a file just
 /// picked and not yet saved to the document; non-null once it corresponds
@@ -43,9 +44,13 @@ const _reminderPresets = [7, 14, 30, 60, 90];
 /// Add/edit form for a single document. Pass [documentId] to edit an
 /// existing document, or leave it null to create a new one.
 class DocumentFormScreen extends ConsumerStatefulWidget {
-  const DocumentFormScreen({super.key, this.documentId});
+  const DocumentFormScreen({super.key, this.documentId, this.initialScan});
 
   final String? documentId;
+
+  /// A document photo already captured (e.g. from the dashboard's "Scan"
+  /// quick action) to pre-attach when creating a new document.
+  final CapturedAttachment? initialScan;
 
   bool get isEditing => documentId != null;
 
@@ -85,9 +90,18 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
   void _applyDefaults() {
     final defaultCategory = ref.read(defaultCategoryProvider);
     final defaultReminderDays = ref.read(defaultReminderDaysProvider);
+    final initialScan = widget.initialScan;
     setState(() {
       if (defaultCategory != null) _category = defaultCategory;
       _reminderDaysBefore = defaultReminderDays;
+      if (initialScan != null) {
+        _attachments = [
+          _AttachmentDraft(
+            filePath: initialScan.filePath,
+            fileName: initialScan.fileName,
+          ),
+        ];
+      }
     });
   }
 
@@ -182,6 +196,20 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
     }
     if (!mounted) return;
     setState(() => _attachments = [..._attachments, ...newDrafts]);
+  }
+
+  Future<void> _scanDocument() async {
+    final scanned = await captureDocumentScan();
+    if (scanned == null || !mounted) return;
+    setState(
+      () => _attachments = [
+        ..._attachments,
+        _AttachmentDraft(
+          filePath: scanned.filePath,
+          fileName: scanned.fileName,
+        ),
+      ],
+    );
   }
 
   Future<void> _removeAttachment(_AttachmentDraft draft) async {
@@ -419,6 +447,14 @@ class _DocumentFormScreenState extends ConsumerState<DocumentFormScreen> {
                               icon: Icons.attach_file,
                               label: 'Attachments',
                             ),
+                          ),
+                          TextButton.icon(
+                            onPressed: _scanDocument,
+                            icon: const Icon(
+                              Icons.document_scanner_outlined,
+                              size: 18,
+                            ),
+                            label: const Text('Scan'),
                           ),
                           TextButton.icon(
                             onPressed: _pickFiles,

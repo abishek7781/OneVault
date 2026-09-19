@@ -13,6 +13,7 @@ import '../../theme/app_spacing.dart';
 import '../../theme/app_text_styles.dart';
 import '../../theme/icon_badge.dart';
 import '../documents/document_form_screen.dart';
+import '../documents/document_scan.dart';
 import '../documents/document_tile.dart';
 
 class DashboardScreen extends ConsumerWidget {
@@ -150,100 +151,110 @@ class _DashboardBody extends ConsumerWidget {
     final preview = upcoming.take(4).toList();
     final needsAttention = [...expired, ...expiringSoon];
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.s16,
-        AppSpacing.s8,
-        AppSpacing.s16,
-        AppSpacing.s32,
-      ),
+    return Stack(
       children: [
-        _GreetingHeader(needsAttention: needsAttention),
-        const SizedBox(height: AppSpacing.s20),
-        const _VaultHero(),
-        const SizedBox(height: AppSpacing.s24),
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: _StatCard(
-                  label: 'Expired',
-                  count: expired.length,
-                  color: colors.error,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.s12),
-              Expanded(
-                child: _StatCard(
-                  label: 'Expiring Soon',
-                  count: expiringSoon.length,
-                  color: colors.warning,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.s12),
-              Expanded(
-                child: _StatCard(
-                  label: 'Total Documents',
-                  count: documents.length,
-                  color: colors.primary,
-                ),
-              ),
-            ],
+        ListView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.s16,
+            // ~1.5cm of breathing room above the greeting so it isn't
+            // jammed into the top-left corner right under the status bar.
+            AppSpacing.s16 + AppSpacing.s40,
+            AppSpacing.s16,
+            AppSpacing.s32,
           ),
-        ),
-        const SizedBox(height: AppSpacing.s24),
-        _SectionHeader(
-          'Upcoming Expiry',
-          trailing: documents.isEmpty
-              ? null
-              : TextButton(
-                  onPressed: () =>
-                      ref.read(homeTabIndexProvider.notifier).state = 1,
-                  child: const Text('View all'),
-                ),
-        ),
-        const SizedBox(height: AppSpacing.s8),
-        if (documents.isEmpty)
-          const _EmptyDashboard()
-        else if (preview.isEmpty)
-          AppCard(
-            child: Text(
-              "Nothing expiring soon. You're all caught up.",
-              style: AppTextStyles.body(colors.textSecondary),
-            ),
-          )
-        else
-          AppCard(
-            padding: EdgeInsets.zero,
-            child: Column(
+          children: [
+            const _GreetingHeader(),
+            const SizedBox(height: AppSpacing.s20),
+            const _VaultHero(),
+            const SizedBox(height: AppSpacing.s24),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (var i = 0; i < preview.length; i++) ...[
-                  DocumentTile(preview[i]),
-                  if (i != preview.length - 1)
-                    Divider(
-                      height: 1,
-                      color: colors.border,
-                      indent: 16,
-                      endIndent: 16,
-                    ),
-                ],
+                Expanded(
+                  child: _StatCard(
+                    label: 'Expired',
+                    count: expired.length,
+                    color: colors.error,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.s12),
+                Expanded(
+                  child: _StatCard(
+                    label: 'Expiring',
+                    count: expiringSoon.length,
+                    color: colors.warning,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.s12),
+                Expanded(
+                  child: _StatCard(
+                    label: 'Total',
+                    count: documents.length,
+                    color: colors.primary,
+                  ),
+                ),
               ],
             ),
+            const SizedBox(height: AppSpacing.s24),
+            _SectionHeader(
+              'Upcoming Expiry',
+              trailing: documents.isEmpty
+                  ? null
+                  : TextButton(
+                      onPressed: () =>
+                          ref.read(homeTabIndexProvider.notifier).state = 1,
+                      child: const Text('View all'),
+                    ),
+            ),
+            const SizedBox(height: AppSpacing.s8),
+            if (documents.isEmpty)
+              const _EmptyDashboard()
+            else if (preview.isEmpty)
+              AppCard(
+                child: Text(
+                  "Nothing expiring soon. You're all caught up.",
+                  style: AppTextStyles.body(colors.textSecondary),
+                ),
+              )
+            else
+              AppCard(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    for (var i = 0; i < preview.length; i++) ...[
+                      DocumentTile(preview[i]),
+                      if (i != preview.length - 1)
+                        Divider(
+                          height: 1,
+                          color: colors.border,
+                          indent: 16,
+                          endIndent: 16,
+                        ),
+                    ],
+                  ],
+                ),
+              ),
+            const SizedBox(height: AppSpacing.s24),
+            _SectionHeader('Quick Actions'),
+            const SizedBox(height: AppSpacing.s8),
+            const _QuickActions(),
+          ],
+        ),
+        Positioned(
+          top: AppSpacing.s8,
+          right: AppSpacing.s16,
+          child: _NotificationBell(
+            documents: needsAttention,
+            onTap: () => _showNotifications(context, needsAttention),
           ),
-        const SizedBox(height: AppSpacing.s24),
-        _SectionHeader('Quick Actions'),
-        const SizedBox(height: AppSpacing.s8),
-        const _QuickActions(),
+        ),
       ],
     );
   }
 }
 
 class _GreetingHeader extends ConsumerWidget {
-  const _GreetingHeader({required this.needsAttention});
-
-  final List<Document> needsAttention;
+  const _GreetingHeader();
 
   String get _greeting {
     final hour = DateTime.now().hour;
@@ -257,35 +268,38 @@ class _GreetingHeader extends ConsumerWidget {
     final colors = context.colors;
     final name = ref.watch(userNameProvider);
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '$_greeting,',
-                style: AppTextStyles.body(colors.textSecondary),
-              ),
-              if (name != null && name.trim().isNotEmpty)
-                Text(
-                  name.trim(),
-                  style: AppTextStyles.greeting(colors.textPrimary),
+    // Leaves room on the right for the notification bell, which floats
+    // fixed in the screen's top-right corner instead of scrolling with
+    // this text (see the Positioned bell in _DashboardBody).
+    return Padding(
+      padding: const EdgeInsets.only(right: AppSpacing.s40),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('$_greeting,', style: AppTextStyles.body(colors.textSecondary)),
+          if (name != null && name.trim().isNotEmpty)
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Flexible(
+                  child: Text(
+                    name.trim(),
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.greeting(colors.textPrimary),
+                  ),
                 ),
-              const SizedBox(height: AppSpacing.s8),
-              Text(
-                'Keep your important things safe and never miss a deadline.',
-                style: AppTextStyles.secondary(colors.textSecondary),
-              ),
-            ],
+                const SizedBox(width: AppSpacing.s8),
+                const Text('👋', style: TextStyle(fontSize: 22)),
+              ],
+            ),
+          const SizedBox(height: AppSpacing.s8),
+          Text(
+            'Keep your important things safe and never miss a deadline.',
+            style: AppTextStyles.secondary(colors.textSecondary),
           ),
-        ),
-        _NotificationBell(
-          documents: needsAttention,
-          onTap: () => _showNotifications(context, needsAttention),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -452,7 +466,7 @@ class _QuickActions extends StatelessWidget {
         Expanded(
           flex: 2,
           child: OutlinedButton.icon(
-            onPressed: () => _showComingSoon(context),
+            onPressed: () => _scanAndAdd(context),
             icon: const Icon(Icons.document_scanner_outlined),
             label: const Text('Scan'),
           ),
@@ -462,22 +476,11 @@ class _QuickActions extends StatelessWidget {
   }
 }
 
-void _showComingSoon(BuildContext context) {
-  showDialog<void>(
-    context: context,
-    builder: (context) => AlertDialog(
-      icon: const Icon(Icons.document_scanner_outlined),
-      title: const Text('Coming soon'),
-      content: const Text(
-        'Document scanning isn\'t available yet — check back in a future update.',
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('OK'),
-        ),
-      ],
-    ),
+Future<void> _scanAndAdd(BuildContext context) async {
+  final scanned = await captureDocumentScan();
+  if (scanned == null || !context.mounted) return;
+  Navigator.of(context).push(
+    MaterialPageRoute(builder: (_) => DocumentFormScreen(initialScan: scanned)),
   );
 }
 
@@ -495,30 +498,52 @@ class _StatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return AppCard(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.s16,
-        vertical: AppSpacing.s12,
-      ),
-      color: color.withValues(alpha: 0.10),
-      borderColor: color.withValues(alpha: 0.28),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          IconBadge(icon: _iconFor(label), color: color, size: 26),
-          const SizedBox(height: AppSpacing.s8),
-          Text('$count', style: AppTextStyles.statValue(colors.textPrimary)),
-          const SizedBox(height: AppSpacing.s4),
-          Text(label, style: AppTextStyles.caption(colors.textSecondary)),
-        ],
+    return AspectRatio(
+      // Square, not a tall rectangle — width comes from the Expanded
+      // parent, height just follows it.
+      aspectRatio: 1,
+      child: AppCard(
+        padding: const EdgeInsets.all(AppSpacing.s12),
+        color: color.withValues(alpha: 0.10),
+        borderColor: color.withValues(alpha: 0.28),
+        // Positioned corners (rather than a Row/Column relying on flex)
+        // never overflow, whatever the card's actual size ends up being.
+        child: Stack(
+          children: [
+            Positioned(
+              top: 0,
+              left: 0,
+              child: IconBadge(icon: _iconFor(label), color: color, size: 34),
+            ),
+            Positioned(
+              right: 0,
+              bottom: 0,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '$count',
+                    style: AppTextStyles.statValue(colors.textPrimary),
+                  ),
+                  const SizedBox(height: AppSpacing.s4),
+                  Text(
+                    label,
+                    textAlign: TextAlign.right,
+                    style: AppTextStyles.caption(colors.textSecondary),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   IconData _iconFor(String label) => switch (label) {
     'Expired' => Icons.error_outline,
-    'Expiring Soon' => Icons.schedule_outlined,
+    'Expiring' => Icons.schedule_outlined,
     _ => Icons.folder_outlined,
   };
 }

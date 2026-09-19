@@ -22,6 +22,15 @@ Document _doc(String id, String title, {DateTime? expiryDate}) {
 
 void main() {
   testWidgets('Dashboard shows empty state with no documents', (tester) async {
+    // The dashboard's stat cards are square and size themselves off the
+    // available width, so the default (unrealistically wide) test surface
+    // makes them huge and pushes content below it. Use a phone-sized
+    // viewport so layout matches what actually ships.
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -43,6 +52,11 @@ void main() {
   testWidgets('Dashboard splits documents into expired/expiring soon/total', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     final now = DateTime.now();
     final documents = [
       _doc(

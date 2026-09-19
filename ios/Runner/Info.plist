@@ -26,6 +26,8 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>OneVault uses the camera to scan physical documents so you can add them to your vault.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>OneVault uses Face ID to quickly and securely unlock your document vault.</string>
 	<key>UIApplicationSceneManifest</key>
