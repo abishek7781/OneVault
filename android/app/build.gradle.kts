@@ -39,6 +39,34 @@ android {
     }
 }
 
+// Names the built output OpenVault-<variant>.apk instead of the default
+// app-<variant>.apk (Gradle's replacement for the deprecated
+// android.defaultConfig.archivesBaseName). This renames Gradle's own
+// per-variant output under outputs/apk/<variant>/, but the Flutter Gradle
+// plugin separately copies that into outputs/flutter-apk/ — the folder
+// `flutter build apk` actually reports — using its own hardcoded
+// app-<mode>.apk name, ignoring archivesName. renameOpenVaultApk below
+// adds an OpenVault-named copy there too, without touching the app-*.apk
+// file Flutter's own tooling expects to find.
+base {
+    archivesName.set("OpenVault")
+}
+
+val renameOpenVaultApk by tasks.registering {
+    doLast {
+        val flutterApkDir = layout.buildDirectory.dir("outputs/flutter-apk").get().asFile
+        flutterApkDir
+            .listFiles { file -> file.name.startsWith("app-") && file.name.endsWith(".apk") }
+            ?.forEach { apk ->
+                apk.copyTo(File(flutterApkDir, apk.name.replaceFirst("app-", "OpenVault-")), overwrite = true)
+            }
+    }
+}
+
+tasks.matching { it.name.startsWith("assemble") }.configureEach {
+    finalizedBy(renameOpenVaultApk)
+}
+
 kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17

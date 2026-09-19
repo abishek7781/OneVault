@@ -12,16 +12,13 @@ import 'package:veyra/services/app_lock_service.dart';
 import 'support/fake_local_auth.dart';
 import 'support/fake_secure_storage.dart';
 
+// The 4th digit auto-submits (see lock_screen.dart's _onDigit), so callers
+// don't need a separate "tap submit" step after this.
 Future<void> _tapDigits(WidgetTester tester, String digits) async {
   for (final digit in digits.split('')) {
     await tester.tap(find.text(digit));
     await tester.pump();
   }
-}
-
-Future<void> _tapSubmit(WidgetTester tester) async {
-  await tester.tap(find.byIcon(Icons.arrow_forward));
-  await tester.pump();
 }
 
 void main() {
@@ -54,13 +51,11 @@ void main() {
     expect(find.text('Create a PIN'), findsOneWidget);
 
     await _tapDigits(tester, '1234');
-    await _tapSubmit(tester);
     await tester.pumpAndSettle();
 
     expect(find.text('Confirm your PIN'), findsOneWidget);
 
     await _tapDigits(tester, '1234');
-    await _tapSubmit(tester);
     // Not pumpAndSettle: the submit key shows an indeterminate spinner
     // while busy, which never "settles" on its own in an isolated test
     // (the real app navigates LockScreen away as soon as it unlocks).
@@ -114,11 +109,9 @@ void main() {
     await tester.pumpAndSettle();
 
     await _tapDigits(tester, '1234');
-    await _tapSubmit(tester);
     await tester.pumpAndSettle();
 
     await _tapDigits(tester, '9999');
-    await _tapSubmit(tester);
     await tester.pumpAndSettle();
 
     expect(find.text('PINs do not match'), findsOneWidget);
@@ -140,9 +133,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Enter your PIN'), findsOneWidget);
+    // The tick button stays on screen as a manual fallback even though
+    // the 4th digit now auto-submits.
+    expect(find.byIcon(Icons.arrow_forward), findsOneWidget);
 
     await _tapDigits(tester, '0000');
-    await _tapSubmit(tester);
     await tester.pump();
     await tester.pump(const Duration(seconds: 2));
 
@@ -150,7 +145,6 @@ void main() {
     expect(container.read(isUnlockedProvider), isFalse);
 
     await _tapDigits(tester, '4321');
-    await _tapSubmit(tester);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
 

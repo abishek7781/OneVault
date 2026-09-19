@@ -350,8 +350,8 @@ class _VaultHero extends StatelessWidget {
                   const SizedBox(width: AppSpacing.s12),
                   Image.asset(
                     'assets/icon/app_emblem.png',
-                    width: 60,
-                    height: 60,
+                    width: 120,
+                    height: 120,
                   ),
                 ],
               ),
