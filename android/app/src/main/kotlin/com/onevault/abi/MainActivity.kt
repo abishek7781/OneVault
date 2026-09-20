@@ -1,4 +1,4 @@
-package com.veyra.veyra
+package com.onevault.abi
 
 import io.flutter.embedding.android.FlutterActivity
 

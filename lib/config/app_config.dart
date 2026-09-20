@@ -15,7 +15,7 @@ class AppConfig {
   /// android/app/build.gradle.kts) — a Play Store URL for this ID resolves
   /// once the app is actually published, and fails gracefully (handled by
   /// `StoreService`) until then.
-  static const androidPackageName = 'com.veyra.veyra';
+  static const androidPackageName = 'com.onevault.abi';
 
   /// Support inbox the "Send Feedback" mail composer addresses.
   static const supportEmail = 'abisheksankar2104@gmail.com';

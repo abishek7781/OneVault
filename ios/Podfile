@@ -40,6 +40,11 @@ post_install do |installer|
     flutter_additional_ios_build_settings(target)
     target.build_configurations.each do |config|
       config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+      # x86_64 trips a `lipo -verify_arch` bug in this machine's Xcode/CLT
+      # (it rejects multiple archs in one call — see DECISIONS.md). Apple
+      # Silicon Macs don't need x86_64 sim support, and this project never
+      # targets an x86_64 device, so excluding it unconditionally is safe.
+      config.build_settings['EXCLUDED_ARCHS'] = 'x86_64'
     end
   end
 end

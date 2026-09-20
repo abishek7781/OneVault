@@ -205,24 +205,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 children: [
                   Padding(
                     padding: const EdgeInsets.all(AppSpacing.s16),
-                    child: _SettingsRowContent(
-                      icon: Icons.wb_sunny_outlined,
-                      iconColor: colors.primary,
-                      title: 'Theme',
-                      subtitle: 'Follow your device settings',
-                      trailing: _ThemeSegmentedControl(
-                        selected: themeMode,
-                        onChanged: (mode) {
-                          ref.read(themeModeProvider.notifier).state = mode;
-                          ref.read(settingsServiceProvider).setThemeMode(mode);
-                          final resolvedIsDark = mode == ThemeMode.system
-                              ? MediaQuery.platformBrightnessOf(context) ==
-                                    Brightness.dark
-                              : mode == ThemeMode.dark;
-                          ref.read(isDarkModeProvider.notifier).state =
-                              resolvedIsDark;
-                        },
-                      ),
+                    child: _ThemeRow(
+                      selected: themeMode,
+                      onChanged: (mode) {
+                        ref.read(themeModeProvider.notifier).state = mode;
+                        ref.read(settingsServiceProvider).setThemeMode(mode);
+                        final resolvedIsDark = mode == ThemeMode.system
+                            ? MediaQuery.platformBrightnessOf(context) ==
+                                  Brightness.dark
+                            : mode == ThemeMode.dark;
+                        ref.read(isDarkModeProvider.notifier).state =
+                            resolvedIsDark;
+                      },
                     ),
                   ),
                   Divider(
@@ -586,12 +580,16 @@ class _SettingsRowContent extends StatelessWidget {
             children: [
               Text(
                 title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: AppTextStyles.body(
                   colors.textPrimary,
                 ).copyWith(fontWeight: FontWeight.w600),
               ),
               Text(
                 subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: AppTextStyles.secondary(colors.textSecondary),
               ),
             ],
@@ -600,6 +598,55 @@ class _SettingsRowContent extends StatelessWidget {
         const SizedBox(width: AppSpacing.s8),
         trailing,
       ],
+    );
+  }
+}
+
+/// The "Theme" settings row. The segmented control (icon + 3 text pills)
+/// needs a fair amount of horizontal room; on narrow phones there isn't
+/// enough space left next to the title/subtitle to fit it without
+/// squeezing or overflowing, so below [_stackBreakpoint] it drops onto its
+/// own line instead of sitting beside the text.
+class _ThemeRow extends StatelessWidget {
+  const _ThemeRow({required this.selected, required this.onChanged});
+
+  final ThemeMode selected;
+  final ValueChanged<ThemeMode> onChanged;
+
+  static const _stackBreakpoint = 340.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final segmentedControl = _ThemeSegmentedControl(
+      selected: selected,
+      onChanged: onChanged,
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < _stackBreakpoint) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _SettingsRowContent(
+                icon: Icons.wb_sunny_outlined,
+                iconColor: context.colors.primary,
+                title: 'Theme',
+                subtitle: 'Follow your device settings',
+                trailing: const SizedBox.shrink(),
+              ),
+              const SizedBox(height: AppSpacing.s12),
+              Center(child: segmentedControl),
+            ],
+          );
+        }
+        return _SettingsRowContent(
+          icon: Icons.wb_sunny_outlined,
+          iconColor: context.colors.primary,
+          title: 'Theme',
+          subtitle: 'Follow your device settings',
+          trailing: segmentedControl,
+        );
+      },
     );
   }
 }

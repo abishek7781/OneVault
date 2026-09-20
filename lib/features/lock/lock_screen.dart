@@ -81,7 +81,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   }
 
   void _onDigit(String digit) {
-    if (_busy) return;
+    if (_busy || _activePin.length >= 4) return;
     setState(() {
       _error = null;
       if (_hasPin == true || _setupStage == _SetupStage.pin) {
@@ -90,6 +90,12 @@ class _LockScreenState extends ConsumerState<LockScreen> {
         _confirmPin += digit;
       }
     });
+    // Auto-submit once the 4th digit lands, so entering a PIN doesn't
+    // require also tapping the tick button — that stays available as a
+    // manual fallback (e.g. if this fires before the last dot animates).
+    if (_activePin.length == 4) {
+      _submitPin();
+    }
   }
 
   void _onBackspace() {

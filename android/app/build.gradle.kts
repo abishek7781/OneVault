@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.veyra.veyra"
+    namespace = "com.onevault.abi"
     // Overridden above flutter.compileSdkVersion (34): file_picker's
     // transitive flutter_plugin_android_lifecycle dependency requires
     // compiling against API 36+. Independent of minSdk/targetSdk below.
@@ -21,7 +21,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.veyra.veyra"
+        applicationId = "com.onevault.abi"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -37,6 +37,34 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
     }
+}
+
+// Names the built output OpenVault-<variant>.apk instead of the default
+// app-<variant>.apk (Gradle's replacement for the deprecated
+// android.defaultConfig.archivesBaseName). This renames Gradle's own
+// per-variant output under outputs/apk/<variant>/, but the Flutter Gradle
+// plugin separately copies that into outputs/flutter-apk/ — the folder
+// `flutter build apk` actually reports — using its own hardcoded
+// app-<mode>.apk name, ignoring archivesName. renameOpenVaultApk below
+// adds an OpenVault-named copy there too, without touching the app-*.apk
+// file Flutter's own tooling expects to find.
+base {
+    archivesName.set("OpenVault")
+}
+
+val renameOpenVaultApk by tasks.registering {
+    doLast {
+        val flutterApkDir = layout.buildDirectory.dir("outputs/flutter-apk").get().asFile
+        flutterApkDir
+            .listFiles { file -> file.name.startsWith("app-") && file.name.endsWith(".apk") }
+            ?.forEach { apk ->
+                apk.copyTo(File(flutterApkDir, apk.name.replaceFirst("app-", "OpenVault-")), overwrite = true)
+            }
+    }
+}
+
+tasks.matching { it.name.startsWith("assemble") }.configureEach {
+    finalizedBy(renameOpenVaultApk)
 }
 
 kotlin {
