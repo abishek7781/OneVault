@@ -12,6 +12,8 @@ import '../../theme/app_radius.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_text_styles.dart';
 import '../../theme/icon_badge.dart';
+import '../../theme/shimmer.dart';
+import '../../theme/tilt_card.dart';
 import '../documents/document_form_screen.dart';
 import '../documents/document_scan.dart';
 import '../documents/document_tile.dart';
@@ -28,8 +30,7 @@ class DashboardScreen extends ConsumerWidget {
       body: SafeArea(
         child: documentsAsync.when(
           data: (documents) => _DashboardBody(documents: documents),
-          loading: () =>
-              Center(child: CircularProgressIndicator(color: colors.primary)),
+          loading: () => const _DashboardSkeleton(),
           error: (error, _) => Center(
             child: Text(
               'Error: $error',
@@ -39,6 +40,166 @@ class DashboardScreen extends ConsumerWidget {
         ),
       ),
     );
+  }
+}
+
+/// Mirrors [_DashboardBody]'s layout (same padding, same card shapes) so
+/// the swap to real content, once [documentListProvider] delivers its
+/// first value, doesn't jump — just fades the shimmer out in place.
+class _DashboardSkeleton extends StatelessWidget {
+  const _DashboardSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Shimmer(
+      child: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.s16,
+          AppSpacing.s16 + AppSpacing.s40,
+          AppSpacing.s16,
+          AppSpacing.s32,
+        ),
+        children: [
+          // Greeting header
+          const SkeletonBox(width: 90, height: 15),
+          const SizedBox(height: AppSpacing.s8),
+          const SkeletonBox(width: 170, height: 26),
+          const SizedBox(height: AppSpacing.s8),
+          const SkeletonBox(width: 240, height: 13),
+          const SizedBox(height: AppSpacing.s20),
+
+          // Vault hero
+          const SkeletonBox(height: 164, borderRadius: AppRadius.xlRadius),
+          const SizedBox(height: AppSpacing.s24),
+
+          // Stat cards
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < 3; i++) ...[
+                if (i != 0) const SizedBox(width: AppSpacing.s12),
+                const Expanded(
+                  child: AspectRatio(
+                    aspectRatio: 1,
+                    child: SkeletonBox(
+                      height: double.infinity,
+                      borderRadius: AppRadius.lgRadius,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: AppSpacing.s24),
+
+          // "Upcoming Expiry" section
+          Row(
+            children: [
+              const SkeletonBox(width: 130, height: 13),
+              const Spacer(),
+              SkeletonBox(
+                width: 50,
+                height: 13,
+                borderRadius: AppRadius.smRadius,
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.s12),
+          const _SkeletonCard(
+            child: Column(
+              children: [
+                _SkeletonTileRow(),
+                _SkeletonDivider(),
+                _SkeletonTileRow(),
+                _SkeletonDivider(),
+                _SkeletonTileRow(),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.s24),
+
+          // "Quick Actions" section
+          const SkeletonBox(width: 110, height: 13),
+          const SizedBox(height: AppSpacing.s8),
+          Row(
+            children: [
+              Expanded(
+                flex: 3,
+                child: SkeletonBox(
+                  height: 48,
+                  borderRadius: AppRadius.mdRadius,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.s12),
+              Expanded(
+                flex: 2,
+                child: SkeletonBox(
+                  height: 48,
+                  borderRadius: AppRadius.mdRadius,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SkeletonCard extends StatelessWidget {
+  const _SkeletonCard({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: AppRadius.lgRadius,
+        border: Border.all(color: colors.border),
+      ),
+      child: child,
+    );
+  }
+}
+
+class _SkeletonTileRow extends StatelessWidget {
+  const _SkeletonTileRow();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(AppSpacing.s16),
+      child: Row(
+        children: [
+          const SkeletonBox.circle(size: 40),
+          const SizedBox(width: AppSpacing.s12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SkeletonBox(width: MediaQuery.sizeOf(context).width * 0.35),
+                const SizedBox(height: AppSpacing.s8),
+                const SkeletonBox(width: 90, height: 12),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SkeletonDivider extends StatelessWidget {
+  const _SkeletonDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Divider(height: 1, color: colors.border, indent: 16, endIndent: 16);
   }
 }
 
@@ -308,12 +469,16 @@ class _GreetingHeader extends ConsumerWidget {
 /// layered look comes from a handful of large solid shapes painted once by
 /// [_HeroBackgroundPainter] (clipped to the card's rounded corners), not
 /// from stacked decorative widgets or any blur/glassmorphism.
+///
+/// Wrapped in [TiltCard] for a pseudo-3D tilt: it follows a finger while
+/// dragged, and holds a gentler ambient tilt from the accelerometer the
+/// rest of the time.
 class _VaultHero extends StatelessWidget {
   const _VaultHero();
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
+    return TiltCard(
       borderRadius: AppRadius.xlRadius,
       child: SizedBox(
         width: double.infinity,
